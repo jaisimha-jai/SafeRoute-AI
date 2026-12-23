@@ -217,9 +217,10 @@ def update_vehicle_location():
 def not_found(_):
     return jsonify({"error": "Endpoint not found"}), 404
 
+# Initialize database when the application starts
+init_db()
 
 if __name__ == "__main__":
-    init_db()
-    print("\\nSafeRoute AI server: http://127.0.0.1:5000")
-    print("API health check:    http://127.0.0.1:5000/api/health\\n")
+    print("\nSafeRoute AI server: http://127.0.0.1:5000")
+    print("API health check:    http://127.0.0.1:5000/api/health\n")
     app.run(debug=True, host="0.0.0.0", port=5000)
