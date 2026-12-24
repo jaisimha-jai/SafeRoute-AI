@@ -1,14 +1,21 @@
-from flask import Flask, jsonify, request, render_template
+
+from flask import Flask, request, jsonify, render_template
 from flask_cors import CORS
-from datetime import datetime, timezone
 import sqlite3
 from pathlib import Path
+from datetime import datetime
+
+app = Flask(__name__)
+CORS(app)
 
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = BASE_DIR / "saferoute.db"
 
-app = Flask(__name__)
-CORS(app)
+# Demo contacts: simulation only, no real SMS or calls.
+EMERGENCY_CONTACTS = [
+    {"label": "Emergency Contact 1", "recipient": "Demo Contact 1"},
+    {"label": "Emergency Contact 2", "recipient": "Demo Contact 2"}
+]
 
 
 def get_db():
@@ -18,209 +25,362 @@ def get_db():
 
 
 def init_db():
-    with get_db() as conn:
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS incidents (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                incident_code TEXT UNIQUE,
-                vehicle_id TEXT NOT NULL,
-                detected_at TEXT NOT NULL,
-                location TEXT NOT NULL,
-                severity TEXT NOT NULL,
-                latitude REAL,
-                longitude REAL,
-                source TEXT NOT NULL DEFAULT 'manual_demo',
-                status TEXT NOT NULL DEFAULT 'NEW'
-            )
-        """)
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS vehicles (
-                vehicle_id TEXT PRIMARY KEY,
-                vehicle_name TEXT NOT NULL,
-                latitude REAL,
-                longitude REAL,
-                status TEXT NOT NULL DEFAULT 'OFFLINE',
-                last_seen TEXT
-            )
-        """)
-        count = conn.execute("SELECT COUNT(*) FROM incidents").fetchone()[0]
-        if count == 0:
-            demo_rows = [
-                ("ACC-0012", "SR-001", "2026-12-23 10:42:00", "Central Road (demo)", "High", 13.6288, 79.4192, "seed_demo", "NEW"),
-                ("ACC-0011", "SR-003", "2026-12-23 09:18:00", "North Zone (demo)", "Medium", 13.6350, 79.4100, "seed_demo", "REVIEW"),
-                ("ACC-0010", "SR-002", "2026-12-22 18:25:00", "East Zone (demo)", "High", 13.6200, 79.4300, "seed_demo", "NEW"),
-                ("ACC-0009", "SR-001", "2026-12-21 14:07:00", "South Road (demo)", "Low", 13.6150, 79.4150, "seed_demo", "CLOSED")
-            ]
-            conn.executemany("""
-                INSERT INTO incidents
-                (incident_code, vehicle_id, detected_at, location, severity, latitude, longitude, source, status)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """, demo_rows)
-        conn.executemany("""
-            INSERT OR IGNORE INTO vehicles
-            (vehicle_id, vehicle_name, latitude, longitude, status, last_seen)
-            VALUES (?, ?, ?, ?, ?, ?)
-        """, [
-            ("SR-001", "Test vehicle 01", 13.6320, 79.4250, "ONLINE", "Demo seed"),
-            ("SR-002", "Test vehicle 02", 13.6240, 79.4070, "ONLINE", "Demo seed"),
-            ("SR-003", "Test vehicle 03", 13.6400, 79.4320, "OFFLINE", "Demo seed")
-        ])
+    conn = get_db()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS incidents (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            incident_code TEXT UNIQUE,
+            vehicle_id TEXT,
+            severity TEXT,
+            latitude REAL,
+            longitude REAL,
+            location TEXT,
+            source TEXT,
+            status TEXT DEFAULT 'NEW',
+            detected_at TEXT
+        )
+    """)
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS vehicles (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            vehicle_id TEXT UNIQUE,
+            latitude REAL,
+            longitude REAL,
+            location TEXT,
+            status TEXT DEFAULT 'ONLINE',
+            last_updated TEXT
+        )
+    """)
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS emergency_notifications (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            incident_code TEXT,
+            contact_label TEXT,
+            channel TEXT,
+            recipient TEXT,
+            status TEXT,
+            message TEXT,
+            created_at TEXT
+        )
+    """)
+
+    conn.commit()
+    conn.close()
 
 
-def row_to_dict(row):
-    return dict(row)
+def generate_demo_notifications(incident):
+    """Create demo SMS and voice-call records. No real notifications are sent."""
+    conn = get_db()
+    cursor = conn.cursor()
+
+    incident_code = incident["incident_code"]
+
+    cursor.execute(
+        "SELECT COUNT(*) FROM emergency_notifications WHERE incident_code = ?",
+        (incident_code,)
+    )
+
+    if cursor.fetchone()[0] > 0:
+        conn.close()
+        return
+
+    message = (
+        f"DEMO ALERT: Accident detected for vehicle "
+        f"{incident['vehicle_id']} at {incident['location']}. "
+        f"Severity: {incident['severity']}."
+    )
+
+    for contact in EMERGENCY_CONTACTS:
+        for channel in ["SMS", "VOICE CALL"]:
+            cursor.execute("""
+                INSERT INTO emergency_notifications
+                (incident_code, contact_label, channel, recipient,
+                 status, message, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+            """, (
+                incident_code,
+                contact["label"],
+                channel,
+                contact["recipient"],
+                "SIMULATED",
+                message,
+                datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            ))
+
+    conn.commit()
+    conn.close()
 
 
-@app.get("/")
+@app.route("/")
 def home():
     return render_template("index.html")
 
 
-@app.get("/api/health")
+@app.route("/api/health")
 def health():
     return jsonify({
-        "status": "ok",
-        "service": "SafeRoute AI API",
-        "database": "SQLite",
-        "timestamp": datetime.now(timezone.utc).isoformat()
+        "status": "online",
+        "project": "SafeRoute AI",
+        "version": "Phase 4.2 - Emergency Simulation",
+        "notification_mode": "DEMO SIMULATION",
+        "emergency_endpoints": [
+            "/api/emergency/status",
+            "/api/emergency/history",
+            "/api/emergency/simulate"
+        ]
     })
 
 
-@app.get("/api/dashboard")
+@app.route("/api/dashboard")
 def dashboard():
-    with get_db() as conn:
-        total = conn.execute("SELECT COUNT(*) FROM incidents").fetchone()[0]
-        critical = conn.execute(
-            "SELECT COUNT(*) FROM incidents WHERE severity = 'High'"
-        ).fetchone()[0]
-        online = conn.execute(
-            "SELECT COUNT(*) FROM vehicles WHERE status = 'ONLINE'"
-        ).fetchone()[0]
-        vehicles_total = conn.execute("SELECT COUNT(*) FROM vehicles").fetchone()[0]
-        today = datetime.now().date().isoformat()
-        alerts_today = conn.execute(
-            "SELECT COUNT(*) FROM incidents WHERE substr(detected_at, 1, 10) = ?",
-            (today,)
-        ).fetchone()[0]
+    conn = get_db()
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT COUNT(*) FROM incidents")
+    total_accidents = cursor.fetchone()[0]
+
+    cursor.execute("""
+        SELECT COUNT(*) FROM incidents
+        WHERE severity = 'Critical'
+    """)
+    critical_incidents = cursor.fetchone()[0]
+
+    cursor.execute("""
+        SELECT COUNT(*) FROM vehicles
+        WHERE status = 'ONLINE'
+    """)
+    vehicles_online = cursor.fetchone()[0]
+
+    cursor.execute("SELECT COUNT(*) FROM vehicles")
+    vehicles_total = cursor.fetchone()[0]
+
+    today = datetime.now().strftime("%Y-%m-%d")
+
+    cursor.execute("""
+        SELECT COUNT(*) FROM incidents
+        WHERE detected_at LIKE ?
+    """, (today + "%",))
+    alerts_today = cursor.fetchone()[0]
+
+    conn.close()
+
     return jsonify({
-        "total_accidents": total,
-        "critical_incidents": critical,
-        "vehicles_online": online,
+        "total_accidents": total_accidents,
+        "critical_incidents": critical_incidents,
+        "vehicles_online": vehicles_online,
         "vehicles_total": vehicles_total,
         "alerts_today": alerts_today
     })
 
 
-@app.get("/api/incidents")
-def list_incidents():
-    severity = request.args.get("severity", "all")
-    search = request.args.get("q", "").strip()
-    sql = "SELECT * FROM incidents WHERE 1=1"
-    params = []
-    if severity in ("High", "Medium", "Low"):
-        sql += " AND severity = ?"
-        params.append(severity)
-    if search:
-        sql += " AND (incident_code LIKE ? OR vehicle_id LIKE ? OR location LIKE ?)"
-        term = f"%{search}%"
-        params.extend([term, term, term])
-    sql += " ORDER BY id DESC"
-    with get_db() as conn:
-        rows = conn.execute(sql, params).fetchall()
-    return jsonify([row_to_dict(row) for row in rows])
+@app.route("/api/incidents", methods=["GET", "POST"])
+def incidents():
+    conn = get_db()
+    cursor = conn.cursor()
 
+    if request.method == "GET":
+        cursor.execute("""
+            SELECT * FROM incidents
+            ORDER BY id DESC
+        """)
+        rows = [dict(row) for row in cursor.fetchall()]
+        conn.close()
+        return jsonify(rows)
 
-@app.post("/api/incidents")
-def create_incident():
     data = request.get_json(silent=True) or {}
-    required = ["vehicle_id", "severity", "latitude", "longitude"]
-    missing = [field for field in required if field not in data]
-    if missing:
-        return jsonify({"error": "Missing required fields", "missing": missing}), 400
 
-    severity = str(data["severity"]).capitalize()
-    if severity not in ("High", "Medium", "Low"):
-        return jsonify({"error": "severity must be High, Medium, or Low"}), 400
+    vehicle_id = data.get("vehicle_id", "SR-001")
+    severity = data.get("severity", "High")
+    latitude = data.get("latitude", 13.6288)
+    longitude = data.get("longitude", 79.4192)
+    location = data.get("location", "Unknown location")
+    source = data.get("source", "manual")
 
-    try:
-        latitude = float(data["latitude"])
-        longitude = float(data["longitude"])
-    except (TypeError, ValueError):
-        return jsonify({"error": "latitude and longitude must be numbers"}), 400
+    detected_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
-    if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
-        return jsonify({"error": "GPS coordinates are outside valid ranges"}), 400
+    cursor.execute("""
+        INSERT INTO incidents
+        (vehicle_id, severity, latitude, longitude,
+         location, source, status, detected_at)
+        VALUES (?, ?, ?, ?, ?, ?, 'NEW', ?)
+    """, (
+        vehicle_id,
+        severity,
+        latitude,
+        longitude,
+        location,
+        source,
+        detected_at
+    ))
 
-    vehicle_id = str(data["vehicle_id"]).strip()
-    if not vehicle_id:
-        return jsonify({"error": "vehicle_id cannot be empty"}), 400
+    incident_id = cursor.lastrowid
+    incident_code = f"ACC-{incident_id:04d}"
 
-    detected_at = str(data.get("detected_at") or datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
-    location = str(data.get("location") or "GPS location received")
-    source = str(data.get("source") or "api")
+    cursor.execute("""
+        UPDATE incidents
+        SET incident_code = ?
+        WHERE id = ?
+    """, (incident_code, incident_id))
 
-    with get_db() as conn:
-        cur = conn.execute("""
-            INSERT INTO incidents
-            (incident_code, vehicle_id, detected_at, location, severity, latitude, longitude, source, status)
-            VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, 'NEW')
-        """, (vehicle_id, detected_at, location, severity, latitude, longitude, source))
-        incident_id = cur.lastrowid
-        incident_code = f"ACC-{incident_id:04d}"
-        conn.execute("UPDATE incidents SET incident_code = ? WHERE id = ?", (incident_code, incident_id))
-        conn.execute("""
-            INSERT INTO vehicles (vehicle_id, vehicle_name, latitude, longitude, status, last_seen)
-            VALUES (?, ?, ?, ?, 'ONLINE', ?)
-            ON CONFLICT(vehicle_id) DO UPDATE SET
-                latitude=excluded.latitude,
-                longitude=excluded.longitude,
-                status='ONLINE',
-                last_seen=excluded.last_seen
-        """, (vehicle_id, vehicle_id, latitude, longitude, detected_at))
-        row = conn.execute("SELECT * FROM incidents WHERE id = ?", (incident_id,)).fetchone()
+    cursor.execute(
+        "SELECT * FROM incidents WHERE id = ?",
+        (incident_id,)
+    )
 
-    return jsonify({"message": "Incident stored successfully", "incident": row_to_dict(row)}), 201
+    incident = dict(cursor.fetchone())
+    conn.commit()
+    conn.close()
 
+    if severity.lower() in ["high", "critical"]:
+        generate_demo_notifications(incident)
 
-@app.get("/api/vehicles")
-def list_vehicles():
-    with get_db() as conn:
-        rows = conn.execute("SELECT * FROM vehicles ORDER BY vehicle_id").fetchall()
-    return jsonify([row_to_dict(row) for row in rows])
+    return jsonify({
+        "message": "Incident stored successfully",
+        "incident": incident
+    }), 201
 
 
-@app.post("/api/vehicles/location")
+@app.route("/api/vehicles", methods=["GET"])
+def vehicles():
+    conn = get_db()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT * FROM vehicles
+        ORDER BY vehicle_id ASC
+    """)
+
+    rows = [dict(row) for row in cursor.fetchall()]
+
+    conn.close()
+
+    return jsonify(rows)
+
+@app.route("/api/vehicles/location", methods=["POST"])
 def update_vehicle_location():
     data = request.get_json(silent=True) or {}
-    try:
-        vehicle_id = str(data["vehicle_id"]).strip()
-        latitude = float(data["latitude"])
-        longitude = float(data["longitude"])
-    except (KeyError, TypeError, ValueError):
-        return jsonify({"error": "Provide vehicle_id, numeric latitude and longitude"}), 400
-    if not vehicle_id or not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
-        return jsonify({"error": "Invalid vehicle ID or GPS coordinates"}), 400
-    seen = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    with get_db() as conn:
-        conn.execute("""
-            INSERT INTO vehicles (vehicle_id, vehicle_name, latitude, longitude, status, last_seen)
-            VALUES (?, ?, ?, ?, 'ONLINE', ?)
-            ON CONFLICT(vehicle_id) DO UPDATE SET
-                latitude=excluded.latitude, longitude=excluded.longitude,
-                status='ONLINE', last_seen=excluded.last_seen
-        """, (vehicle_id, vehicle_id, latitude, longitude, seen))
-        row = conn.execute("SELECT * FROM vehicles WHERE vehicle_id = ?", (vehicle_id,)).fetchone()
-    return jsonify({"message": "Vehicle location updated", "vehicle": row_to_dict(row)})
+
+    vehicle_id = data.get("vehicle_id", "SR-001")
+    latitude = data.get("latitude")
+    longitude = data.get("longitude")
+    location = data.get("location", "Unknown location")
+
+    if latitude is None or longitude is None:
+        return jsonify({"error": "Latitude and longitude are required"}), 400
+
+    updated_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+    conn = get_db()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        INSERT INTO vehicles
+        (vehicle_id, latitude, longitude, location, status, last_updated)
+        VALUES (?, ?, ?, ?, 'ONLINE', ?)
+        ON CONFLICT(vehicle_id) DO UPDATE SET
+            latitude = excluded.latitude,
+            longitude = excluded.longitude,
+            location = excluded.location,
+            status = 'ONLINE',
+            last_updated = excluded.last_updated
+    """, (
+        vehicle_id,
+        latitude,
+        longitude,
+        location,
+        updated_at
+    ))
+
+    conn.commit()
+    conn.close()
+
+    return jsonify({
+        "message": "Vehicle location updated",
+        "vehicle_id": vehicle_id
+    })
 
 
-@app.errorhandler(404)
-def not_found(_):
-    return jsonify({"error": "Endpoint not found"}), 404
+@app.route("/api/emergency/status")
+def emergency_status():
+    conn = get_db()
+    cursor = conn.cursor()
 
-# Initialize database when the application starts
+    cursor.execute("SELECT COUNT(*) FROM emergency_notifications")
+    notification_count = cursor.fetchone()[0]
+
+    conn.close()
+
+    return jsonify({
+        "mode": "DEMO SIMULATION",
+        "sms_enabled": False,
+        "voice_enabled": False,
+        "contacts_configured": True,
+        "notifications_generated": notification_count,
+        "message": "Demo notification simulation is active. No real SMS or calls are sent."
+    })
+
+
+@app.route("/api/emergency/simulate", methods=["POST"])
+def simulate_emergency():
+    data = request.get_json(silent=True) or {}
+    incident_id = data.get("incident_id")
+
+    conn = get_db()
+    cursor = conn.cursor()
+
+    if incident_id:
+        cursor.execute(
+            "SELECT * FROM incidents WHERE id = ?",
+            (incident_id,)
+        )
+    else:
+        cursor.execute("""
+            SELECT * FROM incidents
+            ORDER BY id DESC LIMIT 1
+        """)
+
+    row = cursor.fetchone()
+    conn.close()
+
+    if row is None:
+        return jsonify({"error": "No incident found"}), 404
+
+    incident = dict(row)
+    generate_demo_notifications(incident)
+
+    return jsonify({
+        "message": "Demo notifications generated",
+        "incident_code": incident["incident_code"],
+        "simulated_sms": 2,
+        "simulated_voice_calls": 2,
+        "real_notifications_sent": False
+    })
+
+
+@app.route("/api/emergency/history")
+def emergency_history():
+    conn = get_db()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT * FROM emergency_notifications
+        ORDER BY id DESC
+        LIMIT 100
+    """)
+
+    rows = [dict(row) for row in cursor.fetchall()]
+    conn.close()
+
+    return jsonify(rows)
+
+
+# Initialize database tables
 init_db()
 
+
 if __name__ == "__main__":
-    print("\nSafeRoute AI server: http://127.0.0.1:5000")
-    print("API health check:    http://127.0.0.1:5000/api/health\n")
-    app.run(debug=True, host="0.0.0.0", port=5000)
+    app.run(host="0.0.0.0", port=5000, debug=True)
