@@ -726,7 +726,38 @@ tr:hover td{
     }
 }
 
+
+/* Phase 5.3 operator selection and refresh controls */
+#p53IncidentSelect,#p53StatusFilter{background:#0b1729;color:#e7efff;border:1px solid #243751;border-radius:7px;padding:9px;min-width:0}
+#p53IncidentSelect{flex:1}
+#p53Pause.paused{color:#ffc15c;border-color:#ffc15c}
+#p53LastRefresh{font-size:11px}
+#records tr[data-incident-id]{cursor:pointer}
+#records tr[data-incident-id]:hover{background:#172d49}
+#records tr[data-incident-id].p53-selected{background:#1b3554;box-shadow:inset 3px 0 #30d6a0}
+#records tr[data-incident-id]:focus{outline:2px solid #5996ff;outline-offset:-2px}
+#p53ResultCount{align-self:center}
+@media(max-width:700px){#p53LastRefresh{display:none}}
+
 </style>
+
+<style>
+.p52-panel{margin-top:18px;padding:16px;background:#101d30;border:1px solid #243751;border-radius:12px;color:#e7efff}
+.p52-panel h3{font-size:15px;margin:0 0 12px}
+.p52-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:12px}
+.p52-metrics div{padding:9px;background:#0b1729;border-radius:7px;font-size:11px}
+.p52-metrics strong{display:block;font-size:20px;margin-top:5px;color:#65dfaa}
+.p52-buttons,.p52-note{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.p52-panel button{border:0;border-radius:7px;padding:9px;color:white;background:#2458a6;cursor:pointer}
+.p52-panel button:first-child{background:#98621c}
+.p52-panel button:nth-child(3){background:#16865e}
+.p52-panel button:disabled{opacity:.4;cursor:not-allowed}
+.p52-note input{min-width:0;flex:1;background:#0b1729;color:white;border:1px solid #243751;border-radius:7px;padding:9px}
+.p52-event{padding:9px;margin:7px 0;background:#0b1729;border-left:3px solid #5996ff;border-radius:6px;font-size:12px;overflow-wrap:anywhere}
+.p52-event small{display:block;color:#8fa3be}
+#p52Message{font-size:12px;overflow-wrap:anywhere}
+</style>
+
 </head>
 
 <body>
@@ -744,7 +775,7 @@ tr:hover td{
     </div>
 
     <div class="version">
-        PHASE 5.1 · COMMAND CENTER
+        PHASE 5.3 · COMMAND CENTER
     </div>
 
     <div class="nav-title">MONITORING</div>
@@ -825,9 +856,9 @@ tr:hover td{
             --:--:--
         </span>
 
-        <button class="btn" onclick="loadData()">
-            ↻ Refresh
-        </button>
+        <button class="btn" onclick="loadData()">↻ Refresh</button>
+        <button class="btn" id="p53Pause" onclick="p53ToggleRefresh()">⏸ Pause</button>
+        <span class="subtitle" id="p53LastRefresh">Not refreshed yet</span>
 
     </div>
 
@@ -1015,6 +1046,49 @@ tr:hover td{
 
             </a>
 
+
+            <section class="p52-panel" aria-label="Emergency operator controls">
+                <h3>Emergency Operator Controls</h3>
+                <div class="p52-metrics">
+                    <div>HIGH / CRITICAL<strong id="p52High">--</strong></div>
+                    <div>ACTIVE<strong id="p52Active">--</strong></div>
+                    <div>RESOLVED<strong id="p52Resolved">--</strong></div>
+                </div>
+                <p id="p52Incident">Waiting for an incident...</p>
+                <label for="p53IncidentSelect" class="panel-subtitle">Select incident to manage</label>
+                <div class="p52-note">
+                    <select id="p53IncidentSelect" aria-label="Select incident">
+                        <option value="">Latest incident (automatic)</option>
+                    </select>
+                    <button type="button" onclick="p53Latest()">Latest</button>
+                </div>
+                <div class="p52-buttons">
+                    <button id="p52Ack" onclick="p52Change('ACKNOWLEDGED')">Acknowledge</button>
+                    <button id="p52Investigate" onclick="p52Change('INVESTIGATING')">Start Investigation</button>
+                    <button id="p52Resolve" onclick="p52Change('RESOLVED')">Resolve Incident</button>
+                </div>
+                <div class="p52-note">
+                    <input id="p52Note" maxlength="500" placeholder="Enter operator note">
+                    <button id="p52Save" onclick="p52SaveNote()">Save Note</button>
+                </div>
+                <p id="p52Message" role="status"></p>
+                <h3>Incident Response Timeline</h3>
+                <div id="p52Timeline">Waiting for incident timeline...</div>
+            </section>
+
+<section class="p52-panel" aria-label="Intelligent risk assessment" id="p63Panel">
+<style>
+#p63Panel .p63metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0} #p63Panel .p63metrics div{min-width:0;padding:10px;border:1px solid #334155;border-radius:8px} #p63Panel .p63metrics strong{display:block;font-size:clamp(16px,3vw,25px);overflow-wrap:anywhere} #p63Panel .p63bar{height:10px;background:#334155;border-radius:10px;overflow:hidden;margin:12px 0} #p63Fill{height:100%;width:0%;transition:width .3s;background:#64748b} #p63Panel button{margin-top:8px} #p63Meta{font-size:12px;line-height:1.5}
+</style>
+<h3>Phase 6.3 · Intelligent Risk Assessment</h3>
+<p id="p63Meta" role="status">Waiting for an incident…</p>
+<div class="p63metrics"><div>Risk score<strong id="p63Score">--</strong></div><div>Risk level<strong id="p63Level">--</strong></div><div>Priority<strong id="p63Priority">--</strong></div></div>
+<div class="p63bar"><div id="p63Fill"></div></div>
+<strong>Decision factors</strong><ul id="p63Factors"></ul>
+<strong>Recommended action</strong><p id="p63Action">--</p>
+<button type="button" onclick="p63Refresh(true)">Refresh risk assessment</button>
+</section>
+
         </div>
 
         <!-- INCIDENT INTELLIGENCE -->
@@ -1026,7 +1100,7 @@ tr:hover td{
             </div>
 
             <div class="ai-label">
-                RULE-BASED AI · PHASE 5.1
+                RULE-BASED AI · PHASE 5.3
             </div>
 
             <div class="summary" id="aiSummary">
@@ -1237,6 +1311,7 @@ tr:hover td{
 
                 <option value="all">All severities</option>
 
+                <option value="Critical">Critical severity</option>
                 <option value="High">High severity</option>
 
                 <option value="Medium">Medium severity</option>
@@ -1244,7 +1319,14 @@ tr:hover td{
                 <option value="Low">Low severity</option>
 
             </select>
-
+            <select id="p53StatusFilter" aria-label="Filter by status">
+                <option value="all">All statuses</option>
+                <option value="NEW">New</option>
+                <option value="ACKNOWLEDGED">Acknowledged</option>
+                <option value="INVESTIGATING">Investigating</option>
+                <option value="RESOLVED">Resolved</option>
+            </select>
+            <span class="panel-subtitle" id="p53ResultCount">0 records</span>
         </div>
 
         <div class="table-wrap">
@@ -1318,7 +1400,7 @@ tr:hover td{
 
     <br><br>
 
-    Phase 5.1 — Academic Prototype
+    Phase 5.3 — Academic Prototype · Frontend
 
 </div>
 
@@ -1343,6 +1425,8 @@ let vehicleLayer = null;
 
 let initialMapFit = false;
 let loading = false;
+let p53SelectedId = null;
+let p53AutoRefresh = true;
 
 /* =========================================
    HTML ESCAPING
@@ -1569,7 +1653,7 @@ function renderMap(){
 
             {
 
-                radius:9,
+                radius: p52Current()?.id === item.id ? 13 : 9,
 
                 color:"white",
 
@@ -1737,7 +1821,7 @@ function renderStats(stats){
 
 function renderEmergency(){
 
-    const incident = incidents[0];
+    const incident = p52Current();
 
     const mapLink =
         document.getElementById("emergencyMapLink");
@@ -1829,7 +1913,7 @@ function renderEmergency(){
 
 function renderIntelligence(){
 
-    const incident = incidents[0];
+    const incident = p52Current();
 
     if(!incident){
 
@@ -2281,6 +2365,8 @@ function renderRows(){
 
         document.getElementById("severityFilter").value;
 
+    const statusFilter = document.getElementById("p53StatusFilter").value;
+
     const filtered = incidents.filter(item => {
 
         const severityMatch =
@@ -2305,9 +2391,12 @@ function renderRows(){
 
         ].join(" ").toLowerCase();
 
-        return severityMatch && searchable.includes(query);
+        const statusMatch = statusFilter === "all" ||
+            String(item.status || "NEW").toUpperCase() === statusFilter;
+        return severityMatch && statusMatch && searchable.includes(query);
 
     });
+    safeText("p53ResultCount", `${filtered.length} of ${incidents.length} records`);
 
     const tbody =
 
@@ -2329,7 +2418,9 @@ function renderRows(){
 
     tbody.innerHTML = filtered.map(item => `
 
-        <tr>
+        <tr data-incident-id="${esc(item.id)}"
+            class="${p52Current()?.id === item.id ? "p53-selected" : ""}"
+            tabindex="0" role="button" aria-label="Select incident ${esc(item.incident_code)}">
 
             <td class="incident-code">
 
@@ -2523,7 +2614,7 @@ function exportCSV(){
 
     const blob = new Blob(
 
-        [csv],
+        ["\uFEFF",csv],
 
         {type:"text/csv;charset=utf-8;"}
 
@@ -2695,6 +2786,7 @@ async function loadData(){
 
         if(coreOnline){
 
+            safeText("p53LastRefresh", "Updated " + new Date().toLocaleTimeString());
             connection.textContent = "● BACKEND CONNECTED";
 
             connection.className = "connection online";
@@ -2718,6 +2810,7 @@ async function loadData(){
     }finally{
 
         loading = false;
+        if(typeof p52Refresh === "function") p52Refresh();
 
     }
 
@@ -2746,6 +2839,16 @@ document.getElementById("searchInput")
 document.getElementById("severityFilter")
 
     .addEventListener("change",renderRows);
+document.getElementById("p53StatusFilter").addEventListener("change",renderRows);
+document.getElementById("records").addEventListener("click",event=>{
+    const row=event.target.closest("tr[data-incident-id]");
+    if(row) p53Select(row.dataset.incidentId);
+});
+document.getElementById("records").addEventListener("keydown",event=>{
+    if(event.key!=="Enter" && event.key!==" ") return;
+    const row=event.target.closest("tr[data-incident-id]");
+    if(row){event.preventDefault();p53Select(row.dataset.incidentId);}
+});
 
 /* =========================================
    START APPLICATION
@@ -2759,9 +2862,216 @@ loadData();
 
 setInterval(updateClock,1000);
 
-setInterval(loadData,10000);
+setInterval(()=>{if(p53AutoRefresh)loadData();},10000);
 
 </script>
 
+
+<script>
+let p52Busy = false;
+let p52Loading = false;
+let p52LastId = null;
+const p52Next = {NEW:"ACKNOWLEDGED",ACKNOWLEDGED:"INVESTIGATING",INVESTIGATING:"RESOLVED",RESOLVED:null};
+const p52El = id => document.getElementById(id);
+const p52Current = () => {
+    if(!Array.isArray(incidents) || !incidents.length) return null;
+    return incidents.find(item=>String(item.id)===String(p53SelectedId)) || incidents[0];
+};
+function p53SyncSelector(){
+    const select=p52El("p53IncidentSelect");
+    if(!select) return;
+    const ids=incidents.map(item=>[item.id,item.incident_code,item.severity,item.status].join("|")).join(",");
+    if(select.dataset.ids!==ids){
+        select.replaceChildren();
+        const latest=document.createElement("option");
+        latest.value="";
+        latest.textContent="Latest incident (automatic)";
+        select.appendChild(latest);
+        for(const item of incidents){
+            const option=document.createElement("option");
+            option.value=String(item.id);
+            option.textContent=`${item.incident_code || item.id} · ${item.severity || "--"} · ${item.status || "NEW"}`;
+            select.appendChild(option);
+        }
+        select.dataset.ids=ids;
+    }
+    if(p53SelectedId!==null && !incidents.some(item=>String(item.id)===String(p53SelectedId))) p53SelectedId=null;
+    select.value=p53SelectedId===null ? "" : String(p53SelectedId);
+}
+function p53Select(id){
+    p53SelectedId=id==="" ? null : String(id);
+    p63Refresh(true);
+    p53SyncSelector();
+    renderEmergency();
+    renderIntelligence();
+    renderRows();
+    renderMap();
+    p52Controls(p52Current());
+    p52Timeline(p52Current()?.id);
+    p52Refresh();
+}
+function p53Latest(){p53Select("");}
+function p53ToggleRefresh(){
+    p53AutoRefresh=!p53AutoRefresh;
+    const button=p52El("p53Pause");
+    button.textContent=p53AutoRefresh ? "⏸ Pause" : "▶ Resume";
+    button.classList.toggle("paused",!p53AutoRefresh);
+    if(p53AutoRefresh){loadData();p52Refresh();}
+}
+p52El("p53IncidentSelect").addEventListener("change",event=>p53Select(event.target.value));
+
+async function p52Request(url, options={}) {
+    const response = await fetch(url,{cache:"no-store",...options});
+    const data = await response.json();
+    if(!response.ok) throw new Error(data.error || "HTTP "+response.status);
+    return data;
+}
+function p52Message(message, error=false) {
+    p52El("p52Message").textContent=message;
+    p52El("p52Message").style.color=error?"#ff899a":"#65dfaa";
+}
+function p52Controls(incident) {
+    p63Refresh();
+    p52El("p53IncidentSelect").disabled=p52Busy;
+    const status=incident ? String(incident.status || "NEW").toUpperCase() : "WAITING";
+    p52El("p52Incident").textContent=incident ? incident.incident_code+" · "+status : "No incident";
+    p52El("p52Ack").disabled=p52Busy || p52Next[status]!=="ACKNOWLEDGED";
+    p52El("p52Investigate").disabled=p52Busy || p52Next[status]!=="INVESTIGATING";
+    p52El("p52Resolve").disabled=p52Busy || p52Next[status]!=="RESOLVED";
+    p52El("p52Save").disabled=p52Busy || !incident;
+    p52El("p52Note").disabled=p52Busy || !incident;
+}
+async function p52Timeline(id) {
+    const target=p52El("p52Timeline");
+    if(!id){target.textContent="No incident timeline available.";return;}
+    try {
+        const result=await p52Request(`/api/incidents/${id}/timeline`);
+        if(p52Current()?.id!==id)return;
+        target.replaceChildren();
+        for(const event of result.timeline){
+            const item=document.createElement("div");
+            item.className="p52-event";
+            const time=document.createElement("small");
+            time.textContent=(event.created_at || "--")+" · UTC";
+            const title=document.createElement("strong");
+            title.textContent=String(event.event_type || "").replaceAll("_"," ");
+            const message=document.createElement("div");
+            message.textContent=(event.message || "")+" · "+(event.operator || "SYSTEM");
+            item.append(time,title,message);
+            target.appendChild(item);
+        }
+    } catch(error) {
+        if(p52Current()?.id===id)target.textContent="Timeline unavailable: "+error.message;
+    }
+}
+async function p52Refresh() {
+    if(p52Loading)return;
+    p52Loading=true;
+    try {
+        p53SyncSelector();
+        const incident=p52Current();
+        if(incident?.id!==p52LastId){
+            p52LastId=incident?.id ?? null;
+            p52El("p52Note").value="";
+            p52Message("");
+        }
+        p52Controls(incident);
+        const [analytics]=await Promise.all([
+            p52Request("/api/emergency/analytics"),
+            p52Timeline(incident?.id)
+        ]);
+        p52El("p52High").textContent=analytics.high_critical;
+        p52El("p52Active").textContent=analytics.active;
+        p52El("p52Resolved").textContent=analytics.resolved;
+    } catch(error) {
+        console.error("Phase 5.2:",error);
+        p52El("p52High").textContent="--";
+        p52El("p52Active").textContent="--";
+        p52El("p52Resolved").textContent="--";
+    } finally {p52Loading=false;}
+}
+async function p52Change(status) {
+    if(p52Busy)return;
+    const incident=p52Current();
+    if(!incident)return;
+    p52Busy=true;
+    p52Controls(incident);
+    try {
+        const result=await p52Request(`/api/incidents/${incident.id}/status`,{
+            method:"PATCH",headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({status,operator:"Demo Operator"})
+        });
+        Object.assign(incident,result.incident);
+        p52Message(result.message);
+        await loadData();
+    } catch(error) {
+        p52Message(error.message,true);
+        await loadData();
+    } finally {
+        p52Busy=false;
+        p52Controls(p52Current());
+        await p52Refresh();
+    }
+}
+async function p52SaveNote() {
+    if(p52Busy)return;
+    const incident=p52Current();
+    const note=p52El("p52Note").value.trim();
+    if(!incident)return;
+    if(!note){p52Message("Please enter a note.",true);return;}
+    p52Busy=true;
+    p52Controls(incident);
+    try {
+        const result=await p52Request(`/api/incidents/${incident.id}/notes`,{
+            method:"POST",headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({note,operator:"Demo Operator"})
+        });
+        p52El("p52Note").value="";
+        p52Message(result.message);
+    } catch(error){p52Message(error.message,true);}
+    finally {
+        p52Busy=false;
+        p52Controls(p52Current());
+        await p52Refresh();
+    }
+}
+document.addEventListener("DOMContentLoaded",()=>{
+    p52Refresh();
+    setInterval(()=>{if(p53AutoRefresh)p52Refresh();},10000);
+});
+</script>
+
+<script>
+/* Phase 6.3: server-backed incident risk, no invented scores */
+const p63 = {id:null, seq:0, timer:null, last:0};
+const p63el = id => document.getElementById(id);
+function p63Text(id,value){p63el(id).textContent=value;}
+function p63Clear(message){
+  p63Text('p63Score','--'); p63Text('p63Level','--'); p63Text('p63Priority','--');
+  p63Text('p63Action','--'); p63Text('p63Meta',message); p63el('p63Factors').replaceChildren();
+  p63el('p63Fill').style.width='0%'; p63el('p63Fill').style.background='#64748b'; p63el('p63Score').style.color='';
+}
+function p63Refresh(force=false){
+  const incident=p52Current(); const id=incident?.id;
+  if(id==null){p63.id=null; ++p63.seq; p63Clear('No incident selected.');return;}
+  if(!force && String(id)===String(p63.id) && Date.now()-p63.last<10000)return;
+  p63.id=id; p63.last=Date.now(); const seq=++p63.seq;
+  p63Clear('Loading assessment for '+(incident.incident_code||id)+'…');
+  p52Request('/api/incidents/'+encodeURIComponent(id)+'/risk').then(data=>{
+    if(seq!==p63.seq || String(p52Current()?.id)!==String(id))return;
+    const a=data.assessment;
+    if(!a || !Number.isFinite(a.risk_score) || a.risk_score<0 || a.risk_score>100)throw new Error('Invalid assessment response');
+    p63Text('p63Score',a.risk_score+'/100'); p63Text('p63Level',a.risk_level||'--');
+    p63Text('p63Priority',a.emergency_priority||'--'); p63Text('p63Action',a.recommended_action||'--');
+    const color={CRITICAL:'#ef4444',HIGH:'#f97316',MEDIUM:'#eab308',LOW:'#22c55e'}[a.risk_level]||'#64748b';
+    p63el('p63Fill').style.width=a.risk_score+'%'; p63el('p63Fill').style.background=color;
+    p63el('p63Score').style.color=color;
+    const factors=p63el('p63Factors');
+    (Array.isArray(a.factors)?a.factors:[]).forEach(f=>{const li=document.createElement('li');li.textContent=String(f);factors.appendChild(li);});
+    p63Text('p63Meta',(data.incident_code||id)+' · '+(a.assessment_type||'Rule-based assessment')+' · '+(a.model_version||'')+' · Human verification required'+(a.acceleration_g==null?' · Acceleration unavailable; score uses fallback rules':' · Acceleration: '+a.acceleration_g+'g'));
+  }).catch(error=>{if(seq===p63.seq){p63Clear('Risk API unavailable: '+error.message+' — check Phase 6.2 backend.');}});
+}
+
+</script>
 </body>
 </html>
