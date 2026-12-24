@@ -1,1243 +1,2767 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
+
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SafeRoute AI | Vehicle Safety Dashboard</title>
 
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<title>SafeRoute AI | Emergency Command Center</title>
+
+<link rel="stylesheet"
+href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
 <style>
-:root {
-    --bg:#0b1220;
-    --panel:#111c2e;
-    --line:#24344c;
-    --text:#e8eef8;
-    --muted:#91a1b8;
-    --blue:#5795ff;
-    --green:#32c995;
-    --red:#ff6570;
-    --amber:#f2b85b;
+
+/* =========================================
+   SAFEROUTE AI — PHASE 5.1
+   EMERGENCY COMMAND CENTER
+   ========================================= */
+
+:root{
+    --bg:#080f1d;
+    --sidebar:#0b1425;
+    --panel:#101d30;
+    --panel2:#14243a;
+    --border:#243751;
+    --text:#e7efff;
+    --muted:#8fa3be;
+    --green:#30d6a0;
+    --red:#ff5368;
+    --amber:#ffc15c;
+    --blue:#5996ff;
+    --purple:#a78bfa;
 }
 
-* { box-sizing:border-box; }
+*{
+    box-sizing:border-box;
+}
 
-body {
+body{
     margin:0;
     background:var(--bg);
     color:var(--text);
-    font:14px Arial,sans-serif;
+    font-family:Arial,sans-serif;
 }
 
-.app { display:flex; min-height:100vh; }
-
-.sidebar {
-    width:248px;
-    background:#080f1c;
-    border-right:1px solid var(--line);
-    padding:24px 15px;
-    flex-shrink:0;
+button,input,select{
+    font:inherit;
 }
 
-.brand {
-    font-size:22px;
+.app{
+    display:flex;
+    min-height:100vh;
+}
+
+/* SIDEBAR */
+
+.sidebar{
+    width:240px;
+    padding:25px 18px;
+    background:var(--sidebar);
+    border-right:1px solid var(--border);
+    position:fixed;
+    height:100vh;
+    overflow:auto;
+}
+
+.logo{
+    font-size:24px;
     font-weight:800;
-    margin:2px 10px 5px;
+    margin-bottom:8px;
 }
 
-.brand span { color:var(--blue); }
-
-.tagline {
-    font-size:10px;
-    letter-spacing:1.5px;
-    color:#71839e;
-    margin:0 10px 30px;
+.logo span{
+    color:var(--green);
 }
 
-.nav-label {
-    font-size:10px;
-    color:#647792;
-    margin:23px 11px 9px;
-}
-
-.nav a {
-    display:flex;
-    gap:12px;
-    padding:11px 12px;
-    margin:3px 0;
-    border-radius:9px;
-    color:#aebbd0;
-    text-decoration:none;
-    font-size:12px;
-}
-
-.nav a:hover,.nav a.active {
-    background:#192b46;
-    color:white;
-}
-
-.nav .ico {
-    width:18px;
-    color:#83aefc;
-}
-
-.side-status {
-    margin:36px 7px 0;
-    padding:13px;
-    border:1px solid #263b59;
-    background:#101d30;
-    border-radius:10px;
-    color:#9aabc2;
-    font-size:10px;
-    line-height:1.8;
-}
-
-.green { color:var(--green); }
-
-main {
-    flex:1;
-    min-width:0;
-    padding:27px 30px 40px;
-}
-
-.top {
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
-    margin-bottom:24px;
-    gap:15px;
-}
-
-.eyebrow {
-    font-size:10px;
-    color:#8192aa;
-    margin-bottom:7px;
-    letter-spacing:1.5px;
-}
-
-.top h1 {
-    font-size:25px;
-    margin:0;
-}
-
-.status {
-    border:1px solid #205b4b;
-    background:#102b27;
-    color:#55d7a9;
-    border-radius:20px;
-    padding:8px 12px;
-    font-size:10px;
-    font-weight:700;
-}
-
-.avatar {
-    width:34px;
-    height:34px;
-    border-radius:50%;
-    display:grid;
-    place-items:center;
-    background:#203b61;
-    color:#bcd6ff;
-    font-weight:bold;
-}
-
-.top-right {
-    display:flex;
-    align-items:center;
-    gap:10px;
-}
-
-.grid {
-    display:grid;
-    grid-template-columns:repeat(4,minmax(0,1fr));
-    gap:13px;
-}
-
-.card {
-    background:var(--panel);
-    border:1px solid var(--line);
-    border-radius:13px;
-    padding:16px;
-    min-width:0;
-}
-
-.metric-top {
-    display:flex;
-    justify-content:space-between;
-    color:#a7b5c9;
+.version{
+    color:var(--muted);
     font-size:11px;
+    letter-spacing:1px;
+    margin-bottom:40px;
 }
 
-.metric-icon {
-    height:34px;
-    width:34px;
-    display:grid;
-    place-items:center;
-    border-radius:10px;
-    background:#1b3151;
-    color:#7eafff;
-}
-
-.metric {
-    font-size:29px;
-    font-weight:750;
-    margin:11px 0 3px;
-}
-
-.sub {
-    font-size:10px;
+.nav-title{
     color:var(--muted);
+    font-size:11px;
+    letter-spacing:1px;
+    margin:24px 0 10px;
 }
 
-.positive { color:var(--green); }
-
-.section-title {
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
-    gap:12px;
-    margin:24px 0 11px;
-}
-
-.section-title h2 { font-size:14px; margin:0; }
-
-.section-title small {
-    font-size:10px;
-    color:var(--muted);
-}
-
-.main-grid {
-    display:grid;
-    grid-template-columns:1.55fr 1fr;
-    gap:13px;
-}
-
-.map-card { padding:13px; }
-
-.map-head {
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
-    gap:10px;
-    margin-bottom:12px;
-}
-
-.tabs {
-    display:flex;
-    gap:4px;
-    padding:3px;
-    border:1px solid var(--line);
-    background:#0c1626;
+.nav-item{
+    display:block;
+    padding:13px;
+    margin-bottom:5px;
     border-radius:8px;
-}
-
-.tabs button {
-    border:0;
-    background:transparent;
-    color:#91a1b8;
-    padding:7px 10px;
-    font-size:10px;
+    color:var(--muted);
+    text-decoration:none;
     cursor:pointer;
 }
 
-.tabs button.active {
-    background:#23416b;
+.nav-item:hover,
+.nav-item.active{
     color:white;
+    background:#1a3048;
 }
 
-.map-wrap {
-    height:300px;
-    position:relative;
-    border-radius:9px;
-    overflow:hidden;
+.nav-item.active{
+    border-left:3px solid var(--green);
 }
 
-#map { height:100%; width:100%; }
-
-.map-caption {
-    position:absolute;
-    z-index:500;
-    left:10px;
-    bottom:10px;
-    background:#0b1525e8;
-    padding:7px 9px;
-    border-radius:7px;
-    font-size:9px;
-    pointer-events:none;
+.system-card{
+    margin-top:40px;
+    padding:14px;
+    border:1px solid var(--border);
+    border-radius:12px;
+    background:var(--panel);
 }
 
-.map-meta {
-    display:flex;
-    gap:14px;
-    flex-wrap:wrap;
-    margin:11px 3px;
+.system-card small{
     color:var(--muted);
-    font-size:9px;
 }
 
-.dot {
+.system-card strong{
+    display:block;
+    color:var(--green);
+    margin-top:8px;
+}
+
+/* MAIN */
+
+.main{
+    margin-left:240px;
+    width:calc(100% - 240px);
+    padding:25px;
+}
+
+.topbar{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:15px;
+    margin-bottom:25px;
+    flex-wrap:wrap;
+}
+
+.topbar h1{
+    margin:0 0 6px;
+    font-size:25px;
+}
+
+.subtitle{
+    color:var(--muted);
+    font-size:13px;
+}
+
+.top-actions{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    flex-wrap:wrap;
+}
+
+.connection{
+    color:var(--amber);
+    border:1px solid var(--border);
+    border-radius:20px;
+    padding:8px 12px;
+    font-size:11px;
+}
+
+.connection.online{
+    color:var(--green);
+}
+
+.connection.offline{
+    color:var(--red);
+}
+
+.btn{
+    border:1px solid var(--border);
+    background:var(--panel2);
+    color:white;
+    padding:10px 16px;
+    border-radius:8px;
+    cursor:pointer;
+}
+
+.btn:hover{
+    border-color:var(--blue);
+}
+
+.btn.primary{
+    background:#194d42;
+    border-color:#277c65;
+    color:#9affda;
+}
+
+/* WARNING */
+
+.prototype{
+    padding:12px 15px;
+    border:1px solid #66512e;
+    background:#2c2518;
+    color:#ffd58b;
+    border-radius:9px;
+    margin-bottom:22px;
+    font-size:12px;
+    line-height:1.6;
+}
+
+/* STATS */
+
+.stats{
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:15px;
+    margin-bottom:20px;
+}
+
+.stat{
+    padding:18px;
+    border:1px solid var(--border);
+    background:var(--panel);
+    border-radius:13px;
+}
+
+.stat-label{
+    color:var(--muted);
+    font-size:12px;
+}
+
+.stat-value{
+    font-size:34px;
+    font-weight:800;
+    margin:12px 0 7px;
+}
+
+.stat-foot{
+    color:var(--muted);
+    font-size:11px;
+}
+
+.red{color:var(--red);}
+.green{color:var(--green);}
+.blue{color:var(--blue);}
+.amber{color:var(--amber);}
+.purple{color:var(--purple);}
+
+/* LAYOUT */
+
+.section{
+    margin-top:24px;
+}
+
+.section-heading{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:13px;
+    gap:10px;
+    flex-wrap:wrap;
+}
+
+.section-heading h2{
+    margin:0;
+    font-size:17px;
+}
+
+.panel{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:13px;
+    padding:17px;
+    min-width:0;
+}
+
+.command-grid{
+    display:grid;
+    grid-template-columns:1.5fr 1fr;
+    gap:15px;
+}
+
+.map-grid{
+    display:grid;
+    grid-template-columns:2fr 1fr;
+    gap:15px;
+}
+
+.panel-title{
+    font-size:15px;
+    font-weight:700;
+    margin-bottom:15px;
+}
+
+.panel-subtitle{
+    font-size:12px;
+    color:var(--muted);
+    margin-top:-8px;
+    margin-bottom:15px;
+}
+
+/* EMERGENCY PANEL */
+
+.emergency-panel{
+    border-color:#76374a;
+    background:linear-gradient(145deg,#261a2b,#111e32);
+}
+
+.emergency-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:18px;
+}
+
+.emergency-title{
+    color:#ff8b9b;
+    font-size:13px;
+    font-weight:800;
+    letter-spacing:1px;
+}
+
+.pulse{
+    width:10px;
+    height:10px;
+    border-radius:50%;
+    background:var(--red);
+    animation:pulse 1.5s infinite;
+}
+
+@keyframes pulse{
+    0%{box-shadow:0 0 0 0 #ff536888;}
+    70%{box-shadow:0 0 0 12px #ff536800;}
+    100%{box-shadow:0 0 0 0 #ff536800;}
+}
+
+.incident-id{
+    font-size:28px;
+    font-weight:800;
+    margin:8px 0 20px;
+}
+
+.emergency-details{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:15px;
+}
+
+.detail-label{
+    color:var(--muted);
+    font-size:11px;
+    margin-bottom:5px;
+}
+
+.detail-value{
+    font-size:14px;
+    font-weight:700;
+    overflow-wrap:anywhere;
+}
+
+.location-box{
+    margin-top:18px;
+    background:#0b1729;
+    border:1px solid var(--border);
+    padding:13px;
+    border-radius:9px;
+    font-size:12px;
+    line-height:1.8;
+}
+
+.map-link{
     display:inline-block;
-    width:7px;
-    height:7px;
+    margin-top:15px;
+    color:#90b8ff;
+    text-decoration:none;
+}
+
+/* AI SUMMARY */
+
+.ai-label{
+    display:inline-block;
+    padding:5px 9px;
+    border-radius:20px;
+    background:#312b55;
+    color:#c5b5ff;
+    font-size:10px;
+    margin-bottom:14px;
+}
+
+.summary{
+    color:#c5d3e8;
+    font-size:13px;
+    line-height:1.8;
+    overflow-wrap:anywhere;
+}
+
+.recommendation{
+    margin-top:18px;
+    padding:13px;
+    background:#17283d;
+    border-left:3px solid var(--purple);
+    border-radius:5px;
+    font-size:12px;
+    line-height:1.7;
+}
+
+/* MAP */
+
+#map{
+    height:400px;
+    width:100%;
+    border-radius:9px;
+    background:#18263a;
+}
+
+.legend{
+    display:flex;
+    gap:18px;
+    margin-top:13px;
+    font-size:11px;
+    color:var(--muted);
+    flex-wrap:wrap;
+}
+
+.dot{
+    display:inline-block;
+    width:9px;
+    height:9px;
     border-radius:50%;
     margin-right:5px;
 }
 
-.leaflet-popup-content-wrapper,
-.leaflet-popup-tip {
-    background:#132137;
-    color:#e8eef8;
+.map-error{
+    padding:25px;
+    color:var(--amber);
+    font-size:13px;
 }
 
-.alerts-head {
+/* ALERTS */
+
+.alert-list{
+    max-height:440px;
+    overflow:auto;
+}
+
+.alert-item{
     display:flex;
-    justify-content:space-between;
-    margin-bottom:7px;
-}
-
-.alerts-head h2 { font-size:13px; margin:0; }
-
-.count-pill {
-    font-size:9px;
-    border-radius:20px;
-    padding:5px 8px;
-    color:#ff9da4;
-    background:#3b2029;
-}
-
-.alert {
-    display:flex;
-    gap:10px;
+    gap:11px;
     align-items:flex-start;
-    padding:12px 0;
-    border-bottom:1px solid var(--line);
+    padding:14px 0;
+    border-bottom:1px solid var(--border);
 }
 
-.alert-icon {
-    width:30px;
-    height:30px;
+.alert-item:last-child{
+    border-bottom:0;
+}
+
+.alert-icon{
+    width:35px;
+    height:35px;
+    border-radius:9px;
     display:grid;
     place-items:center;
-    border-radius:8px;
-    background:#3b2029;
-    color:#ff8790;
+    background:#482638;
+    color:#ff8a9b;
     flex-shrink:0;
+    font-weight:bold;
 }
 
-.alert-icon.warn {
-    background:#392e1b;
-    color:var(--amber);
+.alert-body{
+    flex:1;
+    min-width:0;
 }
 
-.alert-body { flex:1; min-width:0; }
-
-.alert strong {
-    font-size:11px;
-    display:block;
-    margin-bottom:4px;
+.alert-body strong{
+    font-size:12px;
 }
 
-.alert p {
-    font-size:9px;
+.alert-body p{
     color:var(--muted);
-    margin:0;
+    font-size:11px;
+    line-height:1.6;
+    margin:5px 0 0;
+    overflow-wrap:anywhere;
 }
 
-.pill {
-    font-size:8px;
-    font-weight:800;
-    border-radius:10px;
-    padding:4px 6px;
-    color:#ff9da4;
-    background:#3b2029;
-}
-
-.pill.medium {
-    color:#ffd28b;
-    background:#392e1b;
-}
-
-button {
-    border:1px solid #3564a5;
-    background:#24518d;
-    color:white;
-    border-radius:8px;
-    padding:9px 12px;
+.badge{
+    display:inline-block;
+    padding:5px 8px;
+    border-radius:5px;
     font-size:10px;
-    font-weight:650;
-    cursor:pointer;
+    font-weight:bold;
 }
 
-button:hover { filter:brightness(1.12); }
-
-button:disabled {
-    opacity:.6;
-    cursor:not-allowed;
+.badge.high{
+    color:#ff899a;
+    background:#482638;
 }
 
-button.secondary {
-    background:#17263b;
-    border-color:#30445f;
-    color:#c8d5e8;
+.badge.medium{
+    color:#ffd17b;
+    background:#463a25;
 }
 
-.table-tools {
+.badge.low{
+    color:#80e8c3;
+    background:#24453e;
+}
+
+/* NOTIFICATIONS */
+
+.notification-summary{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:12px;
+    margin-bottom:16px;
+}
+
+.mini-stat{
+    background:#0d192b;
+    border:1px solid var(--border);
+    padding:14px;
+    border-radius:9px;
+}
+
+.mini-stat small{
+    display:block;
+    color:var(--muted);
+    font-size:11px;
+    margin-bottom:8px;
+}
+
+.mini-stat strong{
+    font-size:21px;
+}
+
+.notification-grid{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:12px;
+}
+
+.notification-item{
+    padding:14px;
+    background:#0d192b;
+    border:1px solid var(--border);
+    border-radius:9px;
+    min-width:0;
+}
+
+.notification-item h4{
+    margin:0 0 9px;
+    font-size:13px;
+}
+
+.notification-item p{
+    color:var(--muted);
+    font-size:11px;
+    margin:5px 0;
+    line-height:1.6;
+    overflow-wrap:anywhere;
+}
+
+.raw-data{
+    margin-top:10px;
+    padding:10px;
+    background:#101d30;
+    border-radius:5px;
+    color:#a9bbd3;
+    font-size:10px;
+    white-space:pre-wrap;
+    overflow-wrap:anywhere;
+    max-height:180px;
+    overflow:auto;
+}
+
+/* TABLE */
+
+.table-wrap{
+    overflow:auto;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    font-size:12px;
+    min-width:900px;
+}
+
+th{
+    text-align:left;
+    color:var(--muted);
+    font-size:11px;
+    padding:13px 10px;
+    border-bottom:1px solid var(--border);
+}
+
+td{
+    padding:14px 10px;
+    border-bottom:1px solid var(--border);
+}
+
+tr:hover td{
+    background:#15243a;
+}
+
+.incident-code{
+    color:#87b4ff;
+    font-weight:bold;
+}
+
+.filters{
     display:flex;
-    gap:8px;
-    align-items:center;
+    gap:10px;
+    margin-bottom:15px;
     flex-wrap:wrap;
 }
 
-.search,select {
-    background:#0d1727;
-    border:1px solid #2a3b55;
-    border-radius:8px;
-    color:var(--text);
-    padding:9px 10px;
-    font-size:10px;
+.filters input,
+.filters select{
+    background:#0c182a;
+    border:1px solid var(--border);
+    color:white;
+    padding:10px;
+    border-radius:7px;
+    outline:none;
 }
 
-.search { width:175px; }
-
-.table-wrap { overflow:auto; }
-
-table {
-    width:100%;
-    border-collapse:collapse;
-    min-width:750px;
+.filters input{
+    min-width:240px;
+    flex:1;
 }
 
-th {
-    text-align:left;
-    color:#8192aa;
-    font-size:9px;
-    padding:12px 9px;
-    border-bottom:1px solid var(--line);
-}
+/* VEHICLES */
 
-td {
-    font-size:10px;
-    color:#d1dbea;
-    padding:13px 9px;
-    border-bottom:1px solid #1c2a3e;
-}
-
-.sev { color:#ff7c85; font-weight:700; }
-.sev.medium { color:var(--amber); }
-.id { color:#83b1ff; font-weight:700; }
-
-.bottom {
+.vehicle-grid{
     display:grid;
-    grid-template-columns:1.15fr .85fr;
-    gap:13px;
+    grid-template-columns:repeat(3,1fr);
+    gap:12px;
 }
 
-.vehicle {
-    display:flex;
-    justify-content:space-between;
-    gap:10px;
-    padding:12px 0;
-    border-bottom:1px solid var(--line);
-}
-
-.vehicle b {
-    display:block;
-    font-size:11px;
-    margin-bottom:4px;
-}
-
-.online {
-    color:var(--green);
-    font-size:9px;
-    font-weight:700;
-}
-
-.offline { color:var(--amber); }
-
-.ai-line {
-    display:flex;
-    justify-content:space-between;
-    gap:10px;
-    padding:8px 0;
-    border-bottom:1px solid var(--line);
-    font-size:10px;
-    color:var(--muted);
-}
-
-.ai-line b { color:#e5edf9; }
-
-.demo-note {
-    margin-top:17px;
-    padding:11px 13px;
+.vehicle{
+    padding:14px;
+    border:1px solid var(--border);
     border-radius:9px;
-    border:1px solid #5c4827;
-    background:#2a2318;
-    color:#e8c78e;
-    font-size:9px;
-    line-height:1.6;
+    background:#0d192b;
 }
 
-.empty {
-    text-align:center;
+.vehicle strong{
+    color:#8cb7ff;
+}
+
+.vehicle p{
     color:var(--muted);
-    padding:24px;
     font-size:11px;
+    margin:7px 0;
 }
 
-@media(max-width:1050px) {
-    .grid { grid-template-columns:repeat(2,1fr); }
-    .main-grid,.bottom { grid-template-columns:1fr; }
+.empty{
+    color:var(--muted);
+    padding:25px 10px;
+    font-size:13px;
+    text-align:center;
 }
 
-@media(max-width:680px) {
-    .sidebar { width:58px; padding:18px 7px; }
-    .brand { font-size:0; }
-    .tagline,.nav-label,.nav a span:not(.ico),.side-status { display:none; }
-    .nav a { justify-content:center; }
-    main { padding:19px 12px; }
-    .top h1 { font-size:20px; }
-    .grid { gap:8px; }
-    .card { padding:12px; }
-    .metric { font-size:23px; }
-    .section-title { align-items:flex-start; flex-direction:column; }
-    .map-wrap { height:260px; }
+.footer{
+    color:var(--muted);
+    text-align:center;
+    font-size:11px;
+    padding:30px 0 10px;
 }
+
+.error-text{
+    color:#ff899a;
+    font-size:12px;
+    overflow-wrap:anywhere;
+}
+
+/* RESPONSIVE */
+
+@media(max-width:1050px){
+    .stats{
+        grid-template-columns:repeat(2,1fr);
+    }
+
+    .command-grid,
+    .map-grid{
+        grid-template-columns:1fr;
+    }
+}
+
+@media(max-width:700px){
+    .sidebar{
+        position:static;
+        width:100%;
+        height:auto;
+        padding:15px;
+    }
+
+    .app{
+        display:block;
+    }
+
+    .main{
+        width:100%;
+        margin-left:0;
+        padding:15px;
+    }
+
+    .system-card{
+        display:none;
+    }
+
+    .stats,
+    .vehicle-grid,
+    .notification-grid{
+        grid-template-columns:1fr;
+    }
+
+    .notification-summary{
+        grid-template-columns:1fr;
+    }
+
+    #map{
+        height:300px;
+    }
+}
+
 </style>
 </head>
 
 <body>
+
 <div class="app">
 
+<!-- ======================================
+     SIDEBAR
+======================================= -->
+
 <aside class="sidebar">
-    <div class="brand">SafeRoute <span>AI</span></div>
-    <div class="tagline">INTELLIGENT ROAD SAFETY</div>
 
-    <nav class="nav">
-        <div class="nav-label">MONITOR</div>
-        <a class="active" href="#overview"><span class="ico">▦</span>Overview</a>
-        <a href="#map-section"><span class="ico">⌖</span>Live GPS & Map</a>
-        <a href="#alerts"><span class="ico">♢</span>Emergency Alerts</a>
-
-        <div class="nav-label">RECORDS</div>
-        <a href="#history"><span class="ico">◷</span>Accident History</a>
-        <a href="#vehicles"><span class="ico">▱</span>Vehicles</a>
-        <a href="#reports"><span class="ico">▤</span>AI & Reports</a>
-    </nav>
-
-    <div class="side-status">
-        <span class="green">●</span> CLOUD CONNECTED<br>
-        ESP32 / Wokwi: Tested<br>
-        Backend: Online<br>
-        Database: Connected<br>
-        AI model: Development
+    <div class="logo">
+        SafeRoute <span>AI</span>
     </div>
+
+    <div class="version">
+        PHASE 5.1 · COMMAND CENTER
+    </div>
+
+    <div class="nav-title">MONITORING</div>
+
+    <a class="nav-item active" href="#overview">
+        ◉ Overview
+    </a>
+
+    <a class="nav-item" href="#emergency">
+        ⚠ Emergency Center
+    </a>
+
+    <a class="nav-item" href="#tracking">
+        ◎ GPS Tracking
+    </a>
+
+    <a class="nav-item" href="#notifications">
+        ◇ Notifications
+    </a>
+
+    <div class="nav-title">MANAGEMENT</div>
+
+    <a class="nav-item" href="#incidents">
+        ▤ Incident Records
+    </a>
+
+    <a class="nav-item" href="#vehicles">
+        ▣ Connected Vehicles
+    </a>
+
+    <div class="nav-title">SYSTEM</div>
+
+    <a class="nav-item" href="/api/health" target="_blank">
+        ◉ API Health
+    </a>
+
+    <div class="system-card">
+
+        <small>Emergency system</small>
+
+        <strong id="sideNotificationStatus">
+            Checking...
+        </strong>
+
+        <small id="sideNotificationMode">
+            Loading mode
+        </small>
+
+    </div>
+
 </aside>
 
-<main id="overview">
+<!-- ======================================
+     MAIN CONTENT
+======================================= -->
 
-<header class="top">
+<main class="main">
+
+<!-- HEADER -->
+
+<header class="topbar" id="overview">
+
     <div>
-        <div class="eyebrow">SAFEROUTE AI / MONITORING CENTER</div>
-        <h1>Vehicle Safety Dashboard</h1>
+        <h1>Emergency Command Center</h1>
+
+        <div class="subtitle">
+            AI-assisted IoT vehicle safety monitoring
+        </div>
     </div>
-    <div class="top-right">
-        <div class="status" id="serverStatus">● API CONNECTING</div>
-        <div class="avatar">SR</div>
+
+    <div class="top-actions">
+
+        <span class="connection" id="connection">
+            ● CONNECTING
+        </span>
+
+        <span class="subtitle" id="clock">
+            --:--:--
+        </span>
+
+        <button class="btn" onclick="loadData()">
+            ↻ Refresh
+        </button>
+
     </div>
+
 </header>
 
-<section class="grid">
-    <div class="card">
-        <div class="metric-top">Total incidents</div>
-        <div class="metric" id="total">0</div>
-        <div class="sub">Cloud database records</div>
-    </div>
+<div class="prototype">
 
-    <div class="card">
-        <div class="metric-top">Critical incidents</div>
-        <div class="metric" id="critical">0</div>
-        <div class="sub">High-severity incidents</div>
-    </div>
+    PROTOTYPE MODE — GPS coordinates are simulated.
+    Emergency notifications are simulated.
+    Automatic crash detection is not physically validated.
+    This system does not perform real emergency dispatch.
 
-    <div class="card">
-        <div class="metric-top">Vehicles online</div>
-        <div class="metric" id="onlineCount">0 / 0</div>
-        <div class="sub">Backend vehicle records</div>
-    </div>
-
-    <div class="card">
-        <div class="metric-top">Alerts today</div>
-        <div class="metric" id="alertsToday">0</div>
-        <div class="sub">Incidents recorded today</div>
-    </div>
-</section>
-
-<div class="section-title" id="map-section">
-    <h2>GPS monitoring & accident locations</h2>
-    <small>Vehicle tracking and historical incidents</small>
 </div>
 
-<section class="main-grid">
+<!-- STATISTICS -->
 
-<div class="card map-card">
-    <div class="map-head">
-        <strong>Geographic overview</strong>
-        <div class="tabs">
-            <button class="active" id="liveTab" onclick="setMapMode('live')">Live vehicles</button>
-            <button id="historyTab" onclick="setMapMode('history')">Accident history</button>
-            <button id="allTab" onclick="setMapMode('both')">Both</button>
+<section class="stats">
+
+    <div class="stat">
+
+        <div class="stat-label">
+            TOTAL ACCIDENTS
         </div>
+
+        <div class="stat-value blue" id="totalAccidents">
+            --
+        </div>
+
+        <div class="stat-foot">
+            Stored incident records
+        </div>
+
     </div>
 
-    <div class="map-wrap">
-        <div id="map"></div>
-        <div class="map-caption" id="mapCaption">Cloud incident locations</div>
+    <div class="stat">
+
+        <div class="stat-label">
+            CRITICAL / HIGH ALERTS
+        </div>
+
+        <div class="stat-value red" id="critical">
+            --
+        </div>
+
+        <div class="stat-foot">
+            Reported by backend
+        </div>
+
     </div>
 
-    <div class="map-meta">
-        <span><i class="dot" style="background:#35d6a0"></i>Vehicle</span>
-        <span><i class="dot" style="background:#ff6570"></i>High severity</span>
-        <span><i class="dot" style="background:#f2b85b"></i>Medium severity</span>
-    </div>
-</div>
+    <div class="stat">
 
-<section class="card" id="alerts">
-    <div class="alerts-head">
-        <h2>Recent emergency alerts</h2>
-        <span class="count-pill" id="alertCount">0 RECORDS</span>
+        <div class="stat-label">
+            VEHICLES ONLINE
+        </div>
+
+        <div class="stat-value green" id="onlineCount">
+            --
+        </div>
+
+        <div class="stat-foot">
+            Connected devices
+        </div>
+
     </div>
 
-    <div id="alertList">
-        <div class="empty">Loading incidents...</div>
+    <div class="stat">
+
+        <div class="stat-label">
+            ALERTS TODAY
+        </div>
+
+        <div class="stat-value amber" id="alertsToday">
+            --
+        </div>
+
+        <div class="stat-foot">
+            Current backend day
+        </div>
+
     </div>
 
-    <button class="secondary" style="width:100%;margin-top:10px"
-        onclick="document.getElementById('history').scrollIntoView()">
-        View accident records →
-    </button>
 </section>
 
-</section>
+<!-- EMERGENCY CENTER -->
 
-<div class="section-title" id="history">
-    <h2>Accident history</h2>
+<section class="section" id="emergency">
 
-    <div class="table-tools">
-        <input class="search" id="searchInput"
-            placeholder="Search incident, vehicle or location...">
+    <div class="section-heading">
 
-        <select id="severityFilter">
-            <option value="all">All severity</option>
-            <option value="High">High</option>
-            <option value="Medium">Medium</option>
-            <option value="Low">Low</option>
-        </select>
+        <h2>01 / Emergency Response Center</h2>
 
-        <button class="secondary" onclick="exportCSV()">↓ Export CSV</button>
-        <button onclick="addDemoIncident(event)">＋ Simulate incident</button>
-    </div>
-</div>
+        <span class="subtitle">
+            Auto-refresh: 10 seconds
+        </span>
 
-<section class="card table-wrap">
-<table>
-    <thead>
-        <tr>
-            <th>Incident ID</th>
-            <th>Vehicle</th>
-            <th>Date & time</th>
-            <th>Location</th>
-            <th>Severity</th>
-            <th>Source</th>
-            <th>Status</th>
-            <th>GPS coordinates</th>
-        </tr>
-    </thead>
-    <tbody id="records">
-        <tr><td colspan="8" class="empty">Loading cloud records...</td></tr>
-    </tbody>
-</table>
-</section>
-
-<div class="section-title" id="vehicles">
-    <h2>Connected vehicle devices</h2>
-    <small>Vehicle information from the cloud backend</small>
-</div>
-
-<section class="bottom">
-
-    <div class="card" id="vehicleList">
-        <div class="empty">Loading vehicle records...</div>
     </div>
 
-    <div class="card" id="reports">
-        <h2 style="font-size:13px;margin:2px 0 10px">AI & system integration</h2>
+    <div class="command-grid">
 
-        <div class="ai-line">
-            <span>AI classifier</span>
-            <b style="color:var(--amber)">Development</b>
+        <div class="panel emergency-panel">
+
+            <div class="emergency-top">
+
+                <span class="emergency-title">
+                    LATEST EMERGENCY INCIDENT
+                </span>
+
+                <span class="pulse"></span>
+
+            </div>
+
+            <div class="detail-label">
+                INCIDENT IDENTIFIER
+            </div>
+
+            <div class="incident-id" id="emergencyIncident">
+                Waiting...
+            </div>
+
+            <div class="emergency-details">
+
+                <div>
+
+                    <div class="detail-label">
+                        VEHICLE ID
+                    </div>
+
+                    <div class="detail-value" id="emergencyVehicle">
+                        --
+                    </div>
+
+                </div>
+
+                <div>
+
+                    <div class="detail-label">
+                        SEVERITY
+                    </div>
+
+                    <div class="detail-value red" id="emergencySeverity">
+                        --
+                    </div>
+
+                </div>
+
+                <div>
+
+                    <div class="detail-label">
+                        INCIDENT STATUS
+                    </div>
+
+                    <div class="detail-value" id="emergencyStatus">
+                        --
+                    </div>
+
+                </div>
+
+                <div>
+
+                    <div class="detail-label">
+                        DETECTED AT
+                    </div>
+
+                    <div class="detail-value" id="emergencyTime">
+                        --
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="location-box" id="emergencyLocation">
+
+                Waiting for incident location...
+
+            </div>
+
+            <a id="emergencyMapLink"
+               class="map-link"
+               target="_blank"
+               rel="noopener noreferrer">
+
+               View coordinates on Google Maps ↗
+
+            </a>
+
         </div>
 
-        <div class="ai-line">
-            <span>ESP32 / Wokwi SOS</span>
-            <b style="color:var(--green)">Test successful</b>
+        <!-- INCIDENT INTELLIGENCE -->
+
+        <div class="panel">
+
+            <div class="panel-title">
+                Incident Intelligence
+            </div>
+
+            <div class="ai-label">
+                RULE-BASED AI · PHASE 5.1
+            </div>
+
+            <div class="summary" id="aiSummary">
+
+                Waiting for an incident to generate a summary.
+
+            </div>
+
+            <div class="recommendation">
+
+                <strong class="purple">
+                    Suggested investigation
+                </strong>
+
+                <p id="aiRecommendation">
+
+                    No incident available.
+
+                </p>
+
+            </div>
+
+            <div class="panel-subtitle"
+                 style="margin-top:18px">
+
+                Generated from existing incident data.
+                Not a generative AI model.
+                Not an automated dispatch decision.
+
+            </div>
+
         </div>
 
-        <div class="ai-line">
-            <span>Cloud API / database</span>
-            <b style="color:var(--green)">Connected</b>
+    </div>
+
+</section>
+
+<!-- MAP AND ALERTS -->
+
+<section class="section" id="tracking">
+
+    <div class="section-heading">
+
+        <h2>02 / Live Vehicle & Accident Tracking</h2>
+
+    </div>
+
+    <div class="map-grid">
+
+        <div class="panel">
+
+            <div class="panel-title">
+                Geospatial Monitoring
+            </div>
+
+            <div class="panel-subtitle">
+                Vehicle positions and accident coordinates
+            </div>
+
+            <div id="map"></div>
+
+            <div class="legend">
+
+                <span>
+                    <i class="dot" style="background:#ff5368"></i>
+                    High severity
+                </span>
+
+                <span>
+                    <i class="dot" style="background:#ffc15c"></i>
+                    Medium severity
+                </span>
+
+                <span>
+                    <i class="dot" style="background:#30d6a0"></i>
+                    Low severity
+                </span>
+
+                <span>
+                    <i class="dot" style="background:#5996ff"></i>
+                    Vehicle
+                </span>
+
+            </div>
+
         </div>
 
-        <div class="ai-line">
-            <span>Emergency notification</span>
-            <b style="color:var(--amber)">Not configured</b>
+        <div class="panel">
+
+            <div class="panel-title">
+                Recent Incident Alerts
+            </div>
+
+            <div class="panel-subtitle" id="alertCount">
+                Loading...
+            </div>
+
+            <div class="alert-list" id="alertList">
+
+                <div class="empty">
+                    Loading alerts...
+                </div>
+
+            </div>
+
         </div>
 
-        <button class="secondary" style="margin-top:13px" onclick="exportCSV()">
-            Export current records
+    </div>
+
+</section>
+
+<!-- NOTIFICATION CENTER -->
+
+<section class="section" id="notifications">
+
+    <div class="section-heading">
+
+        <h2>03 / Emergency Notification Center</h2>
+
+        <span class="badge medium">
+            DEMO SIMULATION
+        </span>
+
+    </div>
+
+    <div class="panel">
+
+        <div class="notification-summary">
+
+            <div class="mini-stat">
+
+                <small>NOTIFICATIONS GENERATED</small>
+
+                <strong class="blue" id="notificationCount">
+                    --
+                </strong>
+
+            </div>
+
+            <div class="mini-stat">
+
+                <small>SMS DELIVERY</small>
+
+                <strong class="amber" id="smsStatus">
+                    --
+                </strong>
+
+            </div>
+
+            <div class="mini-stat">
+
+                <small>VOICE CALLS</small>
+
+                <strong class="amber" id="voiceStatus">
+                    --
+                </strong>
+
+            </div>
+
+        </div>
+
+        <div class="panel-subtitle" id="notificationMessage">
+
+            Loading notification configuration...
+
+        </div>
+
+        <div class="panel-title">
+            Notification History
+        </div>
+
+        <div class="notification-grid" id="notificationHistory">
+
+            <div class="empty">
+                Loading notification records...
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+<!-- INCIDENT HISTORY -->
+
+<section class="section" id="incidents">
+
+    <div class="section-heading">
+
+        <h2>04 / Accident Intelligence Records</h2>
+
+        <button class="btn" onclick="exportCSV()">
+            ↓ Export CSV
         </button>
+
+    </div>
+
+    <div class="panel">
+
+        <div class="filters">
+
+            <input
+                type="text"
+                id="searchInput"
+                placeholder="Search vehicle, incident ID or location">
+
+            <select id="severityFilter">
+
+                <option value="all">All severities</option>
+
+                <option value="High">High severity</option>
+
+                <option value="Medium">Medium severity</option>
+
+                <option value="Low">Low severity</option>
+
+            </select>
+
+        </div>
+
+        <div class="table-wrap">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+                        <th>INCIDENT ID</th>
+                        <th>VEHICLE</th>
+                        <th>DETECTED AT</th>
+                        <th>LOCATION</th>
+                        <th>SEVERITY</th>
+                        <th>SOURCE</th>
+                        <th>STATUS</th>
+                        <th>COORDINATES</th>
+                    </tr>
+
+                </thead>
+
+                <tbody id="records">
+
+                    <tr>
+                        <td colspan="8" class="empty">
+                            Loading incidents...
+                        </td>
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
     </div>
 
 </section>
 
-<div class="demo-note">
-    Prototype status: Wokwi ESP32 manual SOS successfully sent an incident to the cloud API.
-    Incident history and counts are loaded from the backend. GPS coordinates are currently
-    simulated. Automatic crash detection is not validated, and emergency notifications or
-    dispatch are not configured. This prototype is not a certified vehicle safety system.
+<!-- VEHICLES -->
+
+<section class="section" id="vehicles">
+
+    <div class="section-heading">
+
+        <h2>05 / Connected Vehicle Devices</h2>
+
+    </div>
+
+    <div class="panel">
+
+        <div class="vehicle-grid" id="vehicleList">
+
+            <div class="empty">
+                Loading vehicles...
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+<div class="footer">
+
+    SafeRoute AI © 2026
+
+    <br><br>
+
+    IoT · Cloud Computing · Emergency Intelligence
+
+    <br><br>
+
+    Phase 5.1 — Academic Prototype
+
 </div>
 
 </main>
+
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
 <script>
 
-// ======================================
-// SAFEROUTE AI - CLOUD DASHBOARD
-// ======================================
+/* =========================================
+   SAFEROUTE AI — FRONTEND CONTROLLER
+   ========================================= */
 
 let incidents = [];
 let vehicles = [];
 
-let map;
-let vehicleLayer;
-let incidentLayer;
+let map = null;
+let incidentLayer = null;
+let vehicleLayer = null;
 
-let mapMode = "both";
+let initialMapFit = false;
+let loading = false;
 
-// ======================================
-// SAFE HTML TEXT
-// ======================================
+/* =========================================
+   HTML ESCAPING
+   ========================================= */
 
-function esc(value) {
-    return String(value ?? "").replace(/[&<>"']/g, char => ({
-        "&":"&amp;",
-        "<":"&lt;",
-        ">":"&gt;",
-        '"':"&quot;",
-        "'":"&#39;"
-    }[char]));
+function esc(value){
+
+    return String(value ?? "--")
+        .replace(/[&<>"']/g, char => ({
+
+            "&":"&amp;",
+            "<":"&lt;",
+            ">":"&gt;",
+            '"':"&quot;",
+            "'":"&#39;"
+
+        }[char]));
+
 }
 
-// ======================================
-// INCIDENT TABLE
-// ======================================
+function safeText(id,value){
 
-function renderRows() {
+    const element = document.getElementById(id);
 
-    const query = document.getElementById("searchInput").value.toLowerCase();
-    const severity = document.getElementById("severityFilter").value;
+    if(element){
+        element.textContent = String(value ?? "--");
+    }
 
-    const filtered = incidents.filter(item => {
+}
 
-        const matchesSeverity =
-            severity === "all" || item.severity === severity;
+/* =========================================
+   API REQUEST
+   ========================================= */
 
-        const searchable = [
-            item.incident_code,
-            item.vehicle_id,
-            item.location,
-            item.source,
-            item.status
-        ].join(" ").toLowerCase();
+async function getJSON(url){
 
-        return matchesSeverity && searchable.includes(query);
+    const response = await fetch(url,{
+        cache:"no-store"
     });
 
-    document.getElementById("records").innerHTML =
-        filtered.length
-        ? filtered.map(item => `
-            <tr>
-                <td class="id">${esc(item.incident_code)}</td>
-                <td>${esc(item.vehicle_id)}</td>
-                <td>${esc(item.detected_at)}</td>
-                <td>${esc(item.location)}</td>
-                <td class="${item.severity === "High" ? "sev" :
-                    item.severity === "Medium" ? "sev medium" : ""}">
-                    ${esc(item.severity)}
-                </td>
-                <td>${esc(item.source || "—")}</td>
-                <td>${esc(item.status || "—")}</td>
-                <td>
-                    ${Number(item.latitude).toFixed(4)},
-                    ${Number(item.longitude).toFixed(4)}
-                </td>
-            </tr>
-        `).join("")
-        : `<tr><td colspan="8" class="empty">No matching incidents found.</td></tr>`;
+    if(!response.ok){
+
+        throw new Error(
+            url + " returned HTTP " + response.status
+        );
+
+    }
+
+    return await response.json();
+
 }
 
-// ======================================
-// MAP MARKER
-// ======================================
+function asArray(data,keys=[]){
 
-function markerIcon(color, label) {
+    if(Array.isArray(data)){
+        return data;
+    }
 
-    return L.divIcon({
-        className:"",
-        html:`
-            <div style="
-                width:27px;
-                height:27px;
-                border:2px solid white;
-                border-radius:50% 50% 50% 0;
-                transform:rotate(-45deg);
-                background:${color};
-                display:grid;
-                place-items:center;
-            ">
-                <span style="
-                    transform:rotate(45deg);
-                    color:#07111f;
-                    font-weight:900;
-                ">${label}</span>
-            </div>
-        `,
-        iconSize:[27,27],
-        iconAnchor:[13,25]
-    });
+    if(data && typeof data === "object"){
+
+        for(const key of keys){
+
+            if(Array.isArray(data[key])){
+                return data[key];
+            }
+
+        }
+
+    }
+
+    return [];
+
 }
 
-// ======================================
-// INITIALIZE MAP
-// ======================================
+/* =========================================
+   GPS VALIDATION
+   ========================================= */
 
-function initMap() {
+function validCoordinates(item){
 
-    map = L.map("map").setView([13.6288,79.4192],13);
+    if(
+        item.latitude === null ||
+        item.longitude === null ||
+        item.latitude === undefined ||
+        item.longitude === undefined
+    ){
+        return false;
+    }
+
+    const lat = Number(item.latitude);
+    const lng = Number(item.longitude);
+
+    return Number.isFinite(lat) &&
+           Number.isFinite(lng) &&
+           lat >= -90 &&
+           lat <= 90 &&
+           lng >= -180 &&
+           lng <= 180;
+
+}
+
+function coordinateText(item){
+
+    if(!validCoordinates(item)){
+        return "Coordinates unavailable";
+    }
+
+    return Number(item.latitude).toFixed(6)
+        + ", " +
+        Number(item.longitude).toFixed(6);
+
+}
+
+/* =========================================
+   SEVERITY
+   ========================================= */
+
+function severityClass(value){
+
+    const severity = String(value || "").toLowerCase();
+
+    if(severity === "high" || severity === "critical"){
+        return "high";
+    }
+
+    if(severity === "medium"){
+        return "medium";
+    }
+
+    return "low";
+
+}
+
+function severityColor(value){
+
+    const type = severityClass(value);
+
+    if(type === "high"){
+        return "#ff5368";
+    }
+
+    if(type === "medium"){
+        return "#ffc15c";
+    }
+
+    return "#30d6a0";
+
+}
+
+/* =========================================
+   MAP INITIALIZATION
+   ========================================= */
+
+function initMap(){
+
+    if(!window.L){
+
+        document.getElementById("map").innerHTML =
+            '<div class="map-error">' +
+            'Map library could not load. ' +
+            'Check your internet connection.' +
+            '</div>';
+
+        return;
+
+    }
+
+    map = L.map("map").setView(
+        [13.628800,79.419200],
+        13
+    );
 
     L.tileLayer(
+
         "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+
         {
+
             maxZoom:19,
-            attribution:"&copy; OpenStreetMap contributors"
+
+            attribution:
+            '&copy; OpenStreetMap contributors'
+
         }
+
     ).addTo(map);
 
-    vehicleLayer = L.layerGroup().addTo(map);
     incidentLayer = L.layerGroup().addTo(map);
 
-    setTimeout(() => map.invalidateSize(),250);
+    vehicleLayer = L.layerGroup().addTo(map);
+
 }
 
-// ======================================
-// DISPLAY MAP DATA
-// ======================================
+/* =========================================
+   MAP RENDERING
+   ========================================= */
 
-function renderMap() {
+function renderMap(){
 
-    if (!map) return;
+    if(!map){
+        return;
+    }
 
-    vehicleLayer.clearLayers();
     incidentLayer.clearLayers();
 
-    if (mapMode === "live" || mapMode === "both") {
+    vehicleLayer.clearLayers();
 
-        vehicles.forEach(vehicle => {
+    const allPoints = [];
 
-            if (vehicle.latitude == null || vehicle.longitude == null) return;
+    incidents.forEach(item => {
 
-            const marker = L.marker(
-                [vehicle.latitude,vehicle.longitude],
-                {
-                    icon:markerIcon("#35d6a0","V")
-                }
-            );
+        if(!validCoordinates(item)){
+            return;
+        }
 
-            marker.bindPopup(`
-                <b>${esc(vehicle.vehicle_id)}</b><br>
-                ${esc(vehicle.vehicle_name || "")}<br>
-                Status: ${esc(vehicle.status)}<br>
-                GPS: ${Number(vehicle.latitude).toFixed(4)},
-                ${Number(vehicle.longitude).toFixed(4)}
-            `);
+        const lat = Number(item.latitude);
+        const lng = Number(item.longitude);
 
-            vehicleLayer.addLayer(marker);
-        });
-    }
+        const color = severityColor(item.severity);
 
-    if (mapMode === "history" || mapMode === "both") {
+        const marker = L.circleMarker(
 
-        incidents.forEach(incident => {
+            [lat,lng],
 
-            if (incident.latitude == null || incident.longitude == null) return;
+            {
 
-            const color =
-                incident.severity === "High" ? "#ff6570" :
-                incident.severity === "Medium" ? "#f2b85b" :
-                "#72a7ff";
+                radius:9,
 
-            const marker = L.marker(
-                [incident.latitude,incident.longitude],
-                {
-                    icon:markerIcon(color,"!")
-                }
-            );
+                color:"white",
 
-            marker.bindPopup(`
-                <b>${esc(incident.incident_code)}</b><br>
-                Vehicle: ${esc(incident.vehicle_id)}<br>
-                Severity: ${esc(incident.severity)}<br>
-                Location: ${esc(incident.location)}<br>
-                Source: ${esc(incident.source)}<br>
-                Status: ${esc(incident.status)}
-            `);
+                weight:1.5,
 
-            incidentLayer.addLayer(marker);
-        });
-    }
+                fillColor:color,
 
-    document.getElementById("mapCaption").textContent =
-        mapMode === "live" ? "Vehicle positions · backend GPS" :
-        mapMode === "history" ? "Accident locations · cloud records" :
-        "Vehicle positions + accident history";
+                fillOpacity:0.95
 
-    ["liveTab","historyTab","allTab"].forEach(id => {
-        document.getElementById(id).classList.remove("active");
+            }
+
+        );
+
+        marker.bindPopup(`
+
+            <b>${esc(item.incident_code)}</b>
+
+            <br><br>
+
+            Vehicle: ${esc(item.vehicle_id)}
+
+            <br>
+
+            Severity: ${esc(item.severity)}
+
+            <br>
+
+            Location: ${esc(item.location)}
+
+            <br>
+
+            Status: ${esc(item.status)}
+
+            <br><br>
+
+            GPS: ${esc(coordinateText(item))}
+
+        `);
+
+        marker.addTo(incidentLayer);
+
+        allPoints.push([lat,lng]);
+
     });
 
-    document.getElementById(
-        mapMode === "live" ? "liveTab" :
-        mapMode === "history" ? "historyTab" : "allTab"
-    ).classList.add("active");
-}
+    vehicles.forEach(item => {
 
-function setMapMode(mode) {
-    mapMode = mode;
-    renderMap();
-}
-
-// ======================================
-// LOAD DATA FROM FLASK BACKEND
-// ======================================
-
-async function loadData() {
-
-    try {
-
-        const [statsResponse,incidentResponse,vehicleResponse] =
-            await Promise.all([
-                fetch("/api/dashboard",{cache:"no-store"}),
-                fetch("/api/incidents",{cache:"no-store"}),
-                fetch("/api/vehicles",{cache:"no-store"})
-            ]);
-
-        if (!statsResponse.ok ||
-            !incidentResponse.ok ||
-            !vehicleResponse.ok) {
-
-            throw new Error("Backend API request failed");
+        if(!validCoordinates(item)){
+            return;
         }
 
-        const stats = await statsResponse.json();
+        const lat = Number(item.latitude);
+        const lng = Number(item.longitude);
 
-        incidents = await incidentResponse.json();
-        vehicles = await vehicleResponse.json();
+        const marker = L.circleMarker(
 
-        if (!Array.isArray(incidents)) {
-            throw new Error("Invalid incidents API response");
+            [lat,lng],
+
+            {
+
+                radius:7,
+
+                color:"white",
+
+                weight:1,
+
+                fillColor:"#5996ff",
+
+                fillOpacity:0.95
+
+            }
+
+        );
+
+        marker.bindPopup(`
+
+            <b>${esc(item.vehicle_id)}</b>
+
+            <br>
+
+            Status: ${esc(item.status)}
+
+            <br>
+
+            Last seen: ${esc(item.last_seen)}
+
+            <br>
+
+            GPS: ${esc(coordinateText(item))}
+
+        `);
+
+        marker.addTo(vehicleLayer);
+
+        allPoints.push([lat,lng]);
+
+    });
+
+    if(!initialMapFit && allPoints.length){
+
+        if(allPoints.length === 1){
+
+            map.setView(allPoints[0],14);
+
+        }else{
+
+            map.fitBounds(
+
+                L.latLngBounds(allPoints),
+
+                {
+
+                    padding:[35,35],
+
+                    maxZoom:15
+
+                }
+
+            );
+
         }
 
-        if (!Array.isArray(vehicles)) {
-            throw new Error("Invalid vehicles API response");
-        }
+        initialMapFit = true;
 
-        // Dashboard statistics
-
-        document.getElementById("total").textContent =
-            stats.total_accidents ?? incidents.length;
-
-        document.getElementById("critical").textContent =
-            stats.critical_incidents ??
-            incidents.filter(x => x.severity === "High").length;
-
-        document.getElementById("onlineCount").textContent =
-            `${stats.vehicles_online ?? 0} / ${stats.vehicles_total ?? vehicles.length}`;
-
-        document.getElementById("alertsToday").textContent =
-            stats.alerts_today ?? 0;
-
-        // Backend status
-
-        document.getElementById("serverStatus").textContent =
-            "● BACKEND CONNECTED";
-
-        document.getElementById("serverStatus").style.color = "";
-
-        document.getElementById("alertCount").textContent =
-            incidents.length + " RECORDS";
-
-        // Refresh dashboard sections
-
-        renderRows();
-        renderMap();
-        renderAlerts();
-        renderVehicles();
-
-    } catch (error) {
-
-        console.error("Dashboard loading error:",error);
-
-        document.getElementById("serverStatus").textContent =
-            "● API ERROR";
-
-        document.getElementById("serverStatus").style.color =
-            "#ff9da4";
-
-        document.getElementById("records").innerHTML =
-            `<tr><td colspan="8" class="empty">
-                Could not load cloud data: ${esc(error.message)}
-            </td></tr>`;
-
-        document.getElementById("alertList").innerHTML =
-            `<div class="empty">Cloud incident data is unavailable.</div>`;
     }
+
 }
 
-// ======================================
-// EMERGENCY ALERTS
-// ======================================
+/* =========================================
+   DASHBOARD STATISTICS
+   ========================================= */
 
-function renderAlerts() {
+function renderStats(stats){
 
-    const recent = incidents.slice(0,4);
+    safeText(
+        "totalAccidents",
+        stats.total_accidents ?? 0
+    );
 
-    document.getElementById("alertList").innerHTML =
-        recent.length
-        ? recent.map(item => `
-            <div class="alert">
+    safeText(
+        "critical",
+        stats.critical_incidents ?? 0
+    );
 
-                <div class="alert-icon ${item.severity === "Medium" ? "warn" : ""}">
-                    !
-                </div>
+    safeText(
+
+        "onlineCount",
+
+        `${stats.vehicles_online ?? 0} / ${
+            stats.vehicles_total ?? 0
+        }`
+
+    );
+
+    safeText(
+        "alertsToday",
+        stats.alerts_today ?? 0
+    );
+
+}
+
+/* =========================================
+   EMERGENCY PANEL
+   ========================================= */
+
+function renderEmergency(){
+
+    const incident = incidents[0];
+
+    const mapLink =
+        document.getElementById("emergencyMapLink");
+
+    if(!incident){
+
+        safeText("emergencyIncident","No incident");
+
+        safeText("emergencyVehicle","--");
+
+        safeText("emergencySeverity","--");
+
+        safeText("emergencyStatus","Waiting");
+
+        safeText("emergencyTime","--");
+
+        safeText(
+            "emergencyLocation",
+            "No accident location available."
+        );
+
+        mapLink.removeAttribute("href");
+
+        mapLink.style.display = "none";
+
+        return;
+
+    }
+
+    safeText(
+        "emergencyIncident",
+        incident.incident_code
+    );
+
+    safeText(
+        "emergencyVehicle",
+        incident.vehicle_id
+    );
+
+    safeText(
+        "emergencySeverity",
+        incident.severity
+    );
+
+    safeText(
+        "emergencyStatus",
+        incident.status
+    );
+
+    safeText(
+        "emergencyTime",
+        incident.detected_at
+    );
+
+    safeText(
+
+        "emergencyLocation",
+
+        `${incident.location || "Unknown location"} | ` +
+        `GPS: ${coordinateText(incident)}`
+
+    );
+
+    if(validCoordinates(incident)){
+
+        const lat = Number(incident.latitude);
+
+        const lng = Number(incident.longitude);
+
+        mapLink.href =
+
+            `https://www.google.com/maps?q=${lat},${lng}`;
+
+        mapLink.style.display = "inline-block";
+
+    }else{
+
+        mapLink.removeAttribute("href");
+
+        mapLink.style.display = "none";
+
+    }
+
+}
+
+/* =========================================
+   RULE-BASED INCIDENT INTELLIGENCE
+   ========================================= */
+
+function renderIntelligence(){
+
+    const incident = incidents[0];
+
+    if(!incident){
+
+        safeText(
+
+            "aiSummary",
+
+            "No incident available for analysis."
+
+        );
+
+        safeText(
+
+            "aiRecommendation",
+
+            "Continue monitoring connected devices."
+
+        );
+
+        return;
+
+    }
+
+    const severity =
+
+        String(incident.severity || "unknown")
+        .toLowerCase();
+
+    const source =
+
+        String(incident.source || "").toLowerCase();
+
+    const vehicle =
+
+        incident.vehicle_id || "Unknown vehicle";
+
+    const code =
+
+        incident.incident_code || "Unknown incident";
+
+    let eventType = "Incident report";
+
+    if(source.includes("manual") ||
+       source.includes("sos")){
+
+        eventType = "Manual SOS event";
+
+    }else if(source.includes("mpu") ||
+             source.includes("threshold")){
+
+        eventType = "Sensor-triggered impact event";
+
+    }
+
+    let summary =
+
+        `${eventType} detected for vehicle ${vehicle}. ` +
+
+        `Incident ${code} is classified as ${severity}. ` +
+
+        `The reported location is ${
+            incident.location || "unknown"
+        }. ` +
+
+        `Detection source: ${
+            incident.source || "unknown"
+        }. ` +
+
+        `Current incident status: ${
+            incident.status || "unknown"
+        }.`;
+
+    if(validCoordinates(incident)){
+
+        summary +=
+
+            ` GPS coordinates ${coordinateText(incident)} ` +
+
+            `are available for map visualization.`;
+
+    }else{
+
+        summary +=
+
+            " GPS coordinates are unavailable.";
+
+    }
+
+    let recommendation =
+
+        "Review the incident details and sensor source.";
+
+    if(severity === "high" ||
+       severity === "critical"){
+
+        recommendation =
+
+            "Prioritize operator review of this simulated " +
+
+            "high-severity incident. Verify the sensor event, " +
+
+            "vehicle identity and GPS location. Review the " +
+
+            "notification history for generated demo alerts.";
+
+    }else if(severity === "medium"){
+
+        recommendation =
+
+            "Review the reported impact and compare it " +
+
+            "with other available sensor records.";
+
+    }else if(severity === "low"){
+
+        recommendation =
+
+            "Continue monitoring and review the event " +
+
+            "if additional information becomes available.";
+
+    }
+
+    safeText("aiSummary",summary);
+
+    safeText("aiRecommendation",recommendation);
+
+}
+
+/* =========================================
+   RECENT ALERTS
+   ========================================= */
+
+function renderAlerts(){
+
+    const recent = incidents.slice(0,8);
+
+    safeText(
+
+        "alertCount",
+
+        incidents.length + " stored records"
+
+    );
+
+    const container =
+
+        document.getElementById("alertList");
+
+    if(!recent.length){
+
+        container.innerHTML =
+
+            '<div class="empty">' +
+
+            'No incidents available.' +
+
+            '</div>';
+
+        return;
+
+    }
+
+    container.innerHTML = recent.map(item => {
+
+        const severity =
+
+            severityClass(item.severity);
+
+        return `
+
+            <div class="alert-item">
+
+                <div class="alert-icon">!</div>
 
                 <div class="alert-body">
+
                     <strong>
-                        ${esc(item.severity)} severity incident ·
+
                         ${esc(item.incident_code)}
+
                     </strong>
 
                     <p>
-                        ${esc(item.vehicle_id)} ·
-                        ${esc(item.location)} ·
-                        ${esc(item.detected_at)}
+
+                        ${esc(item.vehicle_id)}
+
+                        ·
+
+                        ${esc(item.location)}
+
                     </p>
+
+                    <p>
+
+                        ${esc(item.detected_at)}
+
+                    </p>
+
                 </div>
 
-                <span class="pill ${item.severity === "Medium" ? "medium" : ""}">
-                    ${esc(item.severity.toUpperCase())}
+                <span class="badge ${severity}">
+
+                    ${esc(item.severity)}
+
                 </span>
 
             </div>
-        `).join("")
-        : `<div class="empty">No emergency incidents recorded.</div>`;
-}
 
-// ======================================
-// VEHICLE INFORMATION
-// ======================================
-
-function renderVehicles() {
-
-    const container = document.getElementById("vehicleList");
-
-    if (!vehicles.length) {
-
-        container.innerHTML = `
-            <div class="empty">
-                No vehicle location records are available yet.
-                The SOS incident has been received, but live vehicle GPS
-                updates have not been sent.
-            </div>
         `;
 
+    }).join("");
+
+}
+
+/* =========================================
+   NOTIFICATION STATUS
+   ========================================= */
+
+function renderNotificationStatus(config){
+
+    safeText(
+
+        "notificationCount",
+
+        config.notifications_generated ?? "--"
+
+    );
+
+    safeText(
+
+        "smsStatus",
+
+        config.sms_enabled ? "ENABLED" : "DISABLED"
+
+    );
+
+    safeText(
+
+        "voiceStatus",
+
+        config.voice_enabled ? "ENABLED" : "DISABLED"
+
+    );
+
+    safeText(
+
+        "notificationMessage",
+
+        config.message || "Notification status unavailable."
+
+    );
+
+    safeText(
+
+        "sideNotificationStatus",
+
+        config.mode || "Unknown"
+
+    );
+
+    safeText(
+
+        "sideNotificationMode",
+
+        config.contacts_configured
+
+        ? "Contacts configured"
+
+        : "Contacts not configured"
+
+    );
+
+}
+
+/* =========================================
+   NOTIFICATION HISTORY
+   ========================================= */
+
+function renderNotificationHistory(data){
+
+    const container =
+
+        document.getElementById("notificationHistory");
+
+    const rows = asArray(
+
+        data,
+
+        ["notifications","history","records","data","items"]
+
+    );
+
+    if(!rows.length){
+
+        container.innerHTML =
+
+            '<div class="empty">' +
+
+            'No notification records returned.' +
+
+            '</div>';
+
         return;
+
+    }
+
+    container.innerHTML = rows.slice(0,20).map(
+
+        (item,index) => {
+
+            if(typeof item !== "object" || item === null){
+
+                return `
+
+                    <div class="notification-item">
+
+                        <h4>Notification ${index+1}</h4>
+
+                        <p>${esc(item)}</p>
+
+                    </div>
+
+                `;
+
+            }
+
+            const channel =
+
+                item.channel ??
+
+                item.type ??
+
+                item.notification_type ??
+
+                item.method ??
+
+                "Notification";
+
+            const status =
+
+                item.status ??
+
+                item.delivery_status ??
+
+                item.state ??
+
+                "Not provided";
+
+            const recipient =
+
+                item.recipient ??
+
+                item.contact ??
+
+                item.contact_name ??
+
+                item.recipient_name ??
+
+                "Not provided";
+
+            const incident =
+
+                item.incident_code ??
+
+                item.incident_id ??
+
+                "Not provided";
+
+            const timestamp =
+
+                item.created_at ??
+
+                item.timestamp ??
+
+                item.sent_at ??
+
+                "Not provided";
+
+            return `
+
+                <div class="notification-item">
+
+                    <h4 class="blue">
+
+                        ${esc(channel)}
+
+                        ·
+
+                        ${esc(status)}
+
+                    </h4>
+
+                    <p>
+
+                        Recipient: ${esc(recipient)}
+
+                    </p>
+
+                    <p>
+
+                        Incident: ${esc(incident)}
+
+                    </p>
+
+                    <p>
+
+                        Time: ${esc(timestamp)}
+
+                    </p>
+
+                    <details>
+
+                        <summary class="subtitle">
+
+                            View returned API record
+
+                        </summary>
+
+                        <pre class="raw-data">${
+                            esc(JSON.stringify(item,null,2))
+                        }</pre>
+
+                    </details>
+
+                </div>
+
+            `;
+
+        }
+
+    ).join("");
+
+}
+
+/* =========================================
+   INCIDENT TABLE
+   ========================================= */
+
+function renderRows(){
+
+    const query =
+
+        document.getElementById("searchInput")
+
+        .value.toLowerCase().trim();
+
+    const severity =
+
+        document.getElementById("severityFilter").value;
+
+    const filtered = incidents.filter(item => {
+
+        const severityMatch =
+
+            severity === "all" ||
+
+            String(item.severity || "").toLowerCase()
+
+            === severity.toLowerCase();
+
+        const searchable = [
+
+            item.incident_code,
+
+            item.vehicle_id,
+
+            item.location,
+
+            item.source,
+
+            item.status
+
+        ].join(" ").toLowerCase();
+
+        return severityMatch && searchable.includes(query);
+
+    });
+
+    const tbody =
+
+        document.getElementById("records");
+
+    if(!filtered.length){
+
+        tbody.innerHTML =
+
+            '<tr><td colspan="8" class="empty">' +
+
+            'No matching incident records.' +
+
+            '</td></tr>';
+
+        return;
+
+    }
+
+    tbody.innerHTML = filtered.map(item => `
+
+        <tr>
+
+            <td class="incident-code">
+
+                ${esc(item.incident_code)}
+
+            </td>
+
+            <td>${esc(item.vehicle_id)}</td>
+
+            <td>${esc(item.detected_at)}</td>
+
+            <td>${esc(item.location)}</td>
+
+            <td>
+
+                <span class="badge ${
+                    severityClass(item.severity)
+                }">
+
+                    ${esc(item.severity)}
+
+                </span>
+
+            </td>
+
+            <td>${esc(item.source)}</td>
+
+            <td>${esc(item.status)}</td>
+
+            <td>${esc(coordinateText(item))}</td>
+
+        </tr>
+
+    `).join("");
+
+}
+
+/* =========================================
+   VEHICLE RENDERING
+   ========================================= */
+
+function renderVehicles(){
+
+    const container =
+
+        document.getElementById("vehicleList");
+
+    if(!vehicles.length){
+
+        container.innerHTML =
+
+            '<div class="empty">' +
+
+            'No vehicle records returned.' +
+
+            '</div>';
+
+        return;
+
     }
 
     container.innerHTML = vehicles.map(vehicle => {
 
         const online =
-            String(vehicle.status || "").toUpperCase() === "ONLINE";
 
-        const coordinates =
-            vehicle.latitude != null && vehicle.longitude != null
-            ? `GPS: ${Number(vehicle.latitude).toFixed(4)},
-               ${Number(vehicle.longitude).toFixed(4)}`
-            : "No GPS location reported";
+            String(vehicle.status || "").toUpperCase()
+
+            === "ONLINE";
 
         return `
+
             <div class="vehicle">
 
-                <div>
-                    <b>
-                        ${esc(vehicle.vehicle_id)} ·
-                        ${esc(vehicle.vehicle_name || "Registered vehicle")}
-                    </b>
+                <strong>
 
-                    <span class="sub">
-                        ${esc(coordinates)} ·
-                        Last seen: ${esc(vehicle.last_seen || "Not available")}
+                    ${esc(vehicle.vehicle_id)}
+
+                </strong>
+
+                <p>
+
+                    ${esc(vehicle.vehicle_name)}
+
+                </p>
+
+                <p>
+
+                    <span class="${
+                        online ? "green" : "amber"
+                    }">
+
+                        ● ${esc(vehicle.status)}
+
                     </span>
-                </div>
 
-                <span class="${online ? "online" : "online offline"}">
-                    ● ${esc(vehicle.status || "UNKNOWN")}
-                </span>
+                </p>
+
+                <p>
+
+                    GPS: ${esc(coordinateText(vehicle))}
+
+                </p>
+
+                <p>
+
+                    Last seen: ${esc(vehicle.last_seen)}
+
+                </p>
 
             </div>
+
         `;
 
     }).join("");
+
 }
 
-// ======================================
-// SIMULATE TEST INCIDENT
-// ======================================
+/* =========================================
+   EXPORT CSV
+   ========================================= */
 
-async function addDemoIncident(event) {
+function exportCSV(){
 
-    const button = event.currentTarget;
+    const headers = [
 
-    button.disabled = true;
-    button.textContent = "Saving...";
-
-    try {
-
-        const payload = {
-            vehicle_id:"SR-001",
-            severity:Math.random() > 0.45 ? "High" : "Medium",
-            latitude:13.616 + Math.random() * 0.024,
-            longitude:79.405 + Math.random() * 0.032,
-            location:"Simulated test location",
-            source:"dashboard_demo"
-        };
-
-        const response = await fetch("/api/incidents",{
-            method:"POST",
-            headers:{
-                "Content-Type":"application/json"
-            },
-            body:JSON.stringify(payload)
-        });
-
-        const result = await response.json();
-
-        if (!response.ok) {
-            throw new Error(result.error || "Incident could not be saved");
-        }
-
-        await loadData();
-
-        alert(
-            "Incident saved successfully: " +
-            result.incident.incident_code
-        );
-
-    } catch (error) {
-
-        alert("Error: " + error.message);
-
-    } finally {
-
-        button.disabled = false;
-        button.textContent = "＋ Simulate incident";
-    }
-}
-
-// ======================================
-// EXPORT INCIDENTS TO CSV
-// ======================================
-
-function exportCSV() {
-
-    const header = [
         "Incident ID",
-        "Vehicle",
-        "Date & Time",
+
+        "Vehicle ID",
+
+        "Detected At",
+
         "Location",
+
         "Severity",
+
         "Latitude",
+
         "Longitude",
+
         "Source",
+
         "Status"
+
     ];
 
-    const lines = incidents.map(item => [
+    function csvCell(value){
+
+        return '"' +
+
+            String(value ?? "")
+
+            .replaceAll('"','""') +
+
+            '"';
+
+    }
+
+    const rows = incidents.map(item => [
+
         item.incident_code,
+
         item.vehicle_id,
+
         item.detected_at,
+
         item.location,
+
         item.severity,
+
         item.latitude,
+
         item.longitude,
+
         item.source,
+
         item.status
-    ].map(value =>
-        '"' + String(value ?? "").replaceAll('"','""') + '"'
-    ).join(","));
+
+    ]);
+
+    const csv = [
+
+        headers,
+
+        ...rows
+
+    ].map(row =>
+
+        row.map(csvCell).join(",")
+
+    ).join("\n");
 
     const blob = new Blob(
-        [[header.join(","),...lines].join("\n")],
+
+        [csv],
+
         {type:"text/csv;charset=utf-8;"}
+
     );
 
     const url = URL.createObjectURL(blob);
 
-    const link = document.createElement("a");
+    const a = document.createElement("a");
 
-    link.href = url;
-    link.download = "saferoute-incident-records.csv";
+    a.href = url;
 
-    link.click();
+    a.download = "saferoute_incidents.csv";
 
-    URL.revokeObjectURL(url);
+    a.click();
+
+    setTimeout(() => URL.revokeObjectURL(url),1000);
+
 }
 
-// ======================================
-// SEARCH AND FILTER EVENTS
-// ======================================
+/* =========================================
+   LIVE DATA CONTROLLER
+   ========================================= */
+
+async function loadData(){
+
+    if(loading){
+        return;
+    }
+
+    loading = true;
+
+    const connection =
+
+        document.getElementById("connection");
+
+    const requests = await Promise.allSettled([
+
+        getJSON("/api/dashboard"),
+
+        getJSON("/api/incidents"),
+
+        getJSON("/api/vehicles"),
+
+        getJSON("/api/emergency/status"),
+
+        getJSON("/api/emergency/history")
+
+    ]);
+
+    const [
+
+        statsResult,
+
+        incidentsResult,
+
+        vehiclesResult,
+
+        notificationResult,
+
+        historyResult
+
+    ] = requests;
+
+    try{
+
+        if(statsResult.status === "fulfilled"){
+
+            renderStats(statsResult.value);
+
+        }
+
+        if(incidentsResult.status === "fulfilled"){
+
+            incidents = asArray(
+
+                incidentsResult.value,
+
+                ["incidents","records","data","items"]
+
+            );
+
+            renderEmergency();
+
+            renderIntelligence();
+
+            renderAlerts();
+
+            renderRows();
+
+        }else{
+
+            document.getElementById("records").innerHTML =
+
+                '<tr><td colspan="8" class="error-text">' +
+
+                esc(incidentsResult.reason) +
+
+                '</td></tr>';
+
+        }
+
+        if(vehiclesResult.status === "fulfilled"){
+
+            vehicles = asArray(
+
+                vehiclesResult.value,
+
+                ["vehicles","records","data","items"]
+
+            );
+
+            renderVehicles();
+
+        }
+
+        if(notificationResult.status === "fulfilled"){
+
+            renderNotificationStatus(
+
+                notificationResult.value
+
+            );
+
+        }else{
+
+            safeText(
+
+                "notificationMessage",
+
+                "Notification status unavailable: " +
+
+                notificationResult.reason
+
+            );
+
+        }
+
+        if(historyResult.status === "fulfilled"){
+
+            renderNotificationHistory(
+
+                historyResult.value
+
+            );
+
+        }else{
+
+            document.getElementById(
+
+                "notificationHistory"
+
+            ).innerHTML =
+
+                '<div class="error-text">' +
+
+                esc(historyResult.reason) +
+
+                '</div>';
+
+        }
+
+        renderMap();
+
+        const coreOnline =
+
+            statsResult.status === "fulfilled" &&
+
+            incidentsResult.status === "fulfilled";
+
+        if(coreOnline){
+
+            connection.textContent = "● BACKEND CONNECTED";
+
+            connection.className = "connection online";
+
+        }else{
+
+            connection.textContent = "● API PARTIAL / OFFLINE";
+
+            connection.className = "connection offline";
+
+        }
+
+    }catch(error){
+
+        connection.textContent = "● DISPLAY ERROR";
+
+        connection.className = "connection offline";
+
+        console.error(error);
+
+    }finally{
+
+        loading = false;
+
+    }
+
+}
+
+/* =========================================
+   CLOCK
+   ========================================= */
+
+function updateClock(){
+
+    document.getElementById("clock").textContent =
+
+        new Date().toLocaleTimeString();
+
+}
+
+/* =========================================
+   EVENT LISTENERS
+   ========================================= */
 
 document.getElementById("searchInput")
+
     .addEventListener("input",renderRows);
 
 document.getElementById("severityFilter")
+
     .addEventListener("change",renderRows);
 
-// ======================================
-// START DASHBOARD
-// ======================================
+/* =========================================
+   START APPLICATION
+   ========================================= */
 
-if (window.L) {
-    initMap();
-}
+initMap();
+
+updateClock();
 
 loadData();
 
-// Automatically refresh every 10 seconds
+setInterval(updateClock,1000);
+
 setInterval(loadData,10000);
 
 </script>
+
 </body>
 </html>
